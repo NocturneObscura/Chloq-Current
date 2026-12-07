@@ -41,3 +41,22 @@ Before shipping:
   disabled. [Clean-checkout Linux workflow](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899570657).
 - [Experimental Windows process probe](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899701764)
   is separate from the app. Treat its outcome as OS-mechanics evidence only.
+
+- The updated smoke at `266be80` passed nine Linux runs, including eight concurrent
+  runs. The test also refused a cloud request with cloud and web disabled,
+  checked required UI assets, and required a graceful Linux Node exit. Removing
+  a required UI module made the smoke fail. These new checks have not yet run
+  on Windows.
+
+## Public history review: preliminary only
+
+At `266be80`, the private repository had three branch heads and no tags. The
+inventory walked all 14 distinct reachable commit trees, with 575 distinct
+blobs. A pattern scan of 69 documentation and text-data versions found no
+matching standard token or private-key signatures. It did flag a historical
+machine-local path and references to an internal development branch. Historical
+references need review even if removed from the tip; changing the tip alone
+does not remove them from Git history. Remaining work: manually examine
+flagged context and metadata, scan the remaining blob contents, and verify the
+provenance and redistribution terms for anything actually shipped. These
+preliminary checks do not clear a public visibility change.
