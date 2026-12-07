@@ -15,7 +15,7 @@ Start with [ARCHITECTURE.md](ARCHITECTURE.md) (current components and request fl
 
 ## Run
 
-Requires Node 18.19 or newer, Bash, curl, flock, and a llama.cpp executable supporting `serve`. This Fedora build uses `/home/nocturneobscura/.local/bin/llama`; set `CHLOQ_LLAMA_BIN` to override it.
+Requires Node 18.19 or newer, Bash, curl, flock, and a llama.cpp executable supporting `serve`. On Linux, the default is `.local/bin/llama` under the current user's home. Set `CHLOQ_LLAMA_BIN` to an absolute path to a reviewed executable if it lives elsewhere. This lookup does not enable Windows native inference.
 
 Start with the read-only setup report:
 

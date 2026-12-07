@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getModelRegistry,selectAvailableModel} from '../backend/modelRegistry.js';
+import {resolveModelAssets} from '../backend/modelAssets.js';
 import {processIdentity} from '../backend/processIdentity.js';
 import {orchestrate} from '../backend/executionOrchestrator.js';
 const root=fileURLToPath(new URL('..',import.meta.url)),registry=getModelRegistry();
+const runtime=resolveModelAssets({projectRoot:root,registry}).runtimePath;
 const paths=new Map(Object.entries(registry.tiers).flatMap(([tier,m])=>[m.path,...(m.companionPaths??[])].map(p=>[path.resolve(root,p),tier])));
 const metrics={ram_total_mb:16000,ram_available_mb:12000,cpu_temp_celsius:45,cpu_usage_percent:0};
 const task={description:'PUBLIC selection fixture',reasoning_type:'simple_code',complexity:60,needs_web:false};
@@ -35,7 +37,7 @@ for(const [name,override,ready,options,want] of cases)test(`automatic model iden
   const read=fs.readFileSync,exists=fs.existsSync,stat=fs.statSync,realpath=fs.realpathSync,identity=processIdentity(process.pid);
   const resident=options.resident;
   fs.realpathSync=function(file,...args){
-    if(String(file)===(process.env.CHLOQ_LLAMA_BIN??registry.runtime.executable))return '/public/fixture-runtime';
+    if(String(file)===runtime)return '/public/fixture-runtime';
     if(resident&&String(file)===`/proc/${process.pid}/exe`)return options.wrongExecutable?'/public/other-runtime':'/public/fixture-runtime';
     return realpath.call(this,file,...args);
   };

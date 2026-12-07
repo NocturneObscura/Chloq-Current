@@ -29,8 +29,12 @@ export function resolveModelAssets({registry,projectRoot,env=process.env,homeDir
   if(modelDir===path.parse(modelDir).root||contains(modelDir,root)
     ||['backend','frontend','scripts','logs','.git'].some(name=>overlaps(modelDir,path.join(root,name)))
     ||protectedDirs.some(directory=>overlaps(modelDir,directory)))fail();
+  const configuredRuntime=registry.runtime.executable;
+  const fallbackRuntime=configuredRuntime===null
+    ?path.join(home,'.local','bin',process.platform==='win32'?'llama.exe':'llama')
+    :configuredRuntime;
   const executable=absolute(runtimePath!==undefined?runtimePath:
-    Object.hasOwn(env,'CHLOQ_LLAMA_BIN')?env.CHLOQ_LLAMA_BIN:registry.runtime.executable);
+    Object.hasOwn(env,'CHLOQ_LLAMA_BIN')?env.CHLOQ_LLAMA_BIN:fallbackRuntime);
   if(protectedDirs.some(directory=>contains(directory,executable)))fail();
   const resolved={},seen=new Set();
   for(const [tier,model] of Object.entries(registry.tiers)) {

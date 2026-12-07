@@ -8,7 +8,7 @@ const invalid=error=>error.code==='ASSET_CONFIGURATION_INVALID'&&error.message==
 
 test('default/custom model paths and split hashes resolve once without mutating the manifest',()=>{
   const original=structuredClone(manifest),assets=resolveModelAssets(options);
-  assert.equal(assets.modelDir,'/public/chloq/models');assert.equal(assets.runtimePath,manifest.runtime.executable);
+  assert.equal(assets.modelDir,'/public/chloq/models');
   const custom=resolveModelAssets({...options,env:{CHLOQ_MODEL_DIR:'/public/asset space/$literal`name',CHLOQ_LLAMA_BIN:'/public/bin/custom llama'}});
   for(const [tier,model] of Object.entries(manifest.tiers)) {
     assert.equal(custom.tiers[tier].path,custom.modelDir+'/'+model.path.slice(7));
@@ -17,6 +17,19 @@ test('default/custom model paths and split hashes resolve once without mutating 
   }
   assert.equal(custom.tiers['7B'].companionPaths.length,1);assert.equal(custom.runtimePath,'/public/bin/custom llama');
   assert.deepEqual(manifest,original);assert.ok(Object.isFrozen(custom));
+});
+
+
+test('the default runtime follows the supplied home without searching PATH',()=>{
+  const registry=structuredClone(manifest);
+  registry.runtime.executable=null;
+  assert.equal(resolveModelAssets({...options,registry,env:{PATH:'/untrusted'}}).runtimePath,'/public/home/.local/bin/llama');
+  assert.equal(resolveModelAssets({...options,registry,homeDir:'/other/home'}).runtimePath,'/other/home/.local/bin/llama');
+  assert.throws(()=>resolveModelAssets({...options,registry,env:{CHLOQ_LLAMA_BIN:''}}),invalid);
+  registry.runtime.executable='/public/configured/llama';
+  assert.equal(resolveModelAssets({...options,registry}).runtimePath,'/public/configured/llama');
+  delete registry.runtime.executable;
+  assert.throws(()=>resolveModelAssets({...options,registry}),invalid);
 });
 
 test('explicit invalid paths and asset/data/source overlaps fail with fixed errors',()=>{

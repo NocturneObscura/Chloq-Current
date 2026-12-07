@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
+import { resolveModelAssets } from '../../backend/modelAssets.js';
 import { requestedRuntimeProfile } from '../../backend/runtimeProfile.js';
 import { installHardwareFixture } from './hardware-fixture.mjs';
 import { installRuntimeAuthFixture } from './runtime-auth-fixture.mjs';
@@ -58,9 +59,13 @@ fs.appendFileSync = function(file, ...args) {
   }
   return append.call(this, file, ...args);
 };
+const configuredRuntime = resolveModelAssets({
+  registry: JSON.parse(fs.readFileSync(path.join(root,'backend','models.json'),'utf8')),
+  projectRoot: root,
+}).runtimePath;
 const realpath = fs.realpathSync;
 fs.realpathSync = function(file, ...args) {
-  if (['/proc/99999999/exe','/home/nocturneobscura/.local/bin/llama'].includes(String(file))) return '/home/nocturneobscura/.local/bin/llama';
+  if (['/proc/99999999/exe',configuredRuntime].includes(String(file))) return configuredRuntime;
   return realpath.call(this, file, ...args);
 };
 const read = fs.readFileSync;

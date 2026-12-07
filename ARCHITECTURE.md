@@ -652,7 +652,9 @@ The default local scope never declares inference ready from observations alone.
 Asset locations reviewed2026-11-03 use the pure
 [backend/modelAssets.js](backend/modelAssets.js) resolver. Present nonempty absolute
 `CHLOQ_MODEL_DIR` replaces exactly the manifest's models/ prefix;
-`CHLOQ_LLAMA_BIN` overrides the manifest executable. Explicit library runtimePath
+`CHLOQ_LLAMA_BIN` overrides the manifest executable. A null manifest executable
+uses an exact per-user home path (`.local/bin/llama` or `.local/bin/llama.exe`);
+this is not a native platform support decision. Explicit library runtimePath
 is an observational adapter override only. No implicit PATH/tilde discovery,
 filesystem probe, download or qualification occurs in this resolver. It returns
 frozen copies of all registered primary/companion paths and exact SHA256 pairing.
