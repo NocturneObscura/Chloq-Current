@@ -19,6 +19,7 @@ async function fixture(t,change={}) {
     let body,status=200;
     if(req.url==='/api/models') {
       body={tiers:{'3B':model},capabilities:{rows:[{tier:'3B',snapshotReady:ready}]}};
+      if(Object.hasOwn(change,'models'))body=change.models;
       if(change.redirect){res.writeHead(302,{Location:'/redirect-canary'});res.end();return;}
     } else if(req.url==='/api/orchestrate') {
       body={metadata:{interaction,decomposition_source:change.arm??marker,outbound_permissions:dry},
@@ -70,4 +71,32 @@ test('wrong model response never becomes an answer for review',async t=>{
   const r=await probe(opts);
   assert.equal(r.status,'no_matching_answer');
   assert.equal(r.answer,undefined);
+});
+
+test('malformed readiness data is contained and never reaches planning',async t=>{
+  for(const malformed of [null, {tiers:{'3B':{id:'smollm3-3b',state:'ready'}},capabilities:{rows:{}}}]){
+    const {hits,opts}=await fixture(t,{models:malformed});
+    const r=await probe(opts);
+    assert.equal(r.status,'not_ready');
+    assert.equal(r.reason,'MODEL_STATUS_INVALID');
+    assert.deepEqual(hits.map(x=>x[0]),['/api/models']);
+  }
+});
+test('conflicting readiness rows cannot admit a trial',async t=>{
+  const {hits,opts}=await fixture(t,{models:{tiers:{'3B':{id:'smollm3-3b',state:'ready'}},
+    capabilities:{rows:[{tier:'3B',snapshotReady:true},{tier:'3B',snapshotReady:false}]}}});
+  const r=await probe(opts);
+  assert.equal(r.status,'not_ready');
+  assert.equal(r.reason,'MODEL_STATUS_INVALID');
+  assert.deepEqual(hits.map(x=>x[0]),['/api/models']);
+});
+test('known not-ready reasons distinguish missing model files from a failed snapshot and reveal no paths',async t=>{
+  for(const [state,snapshotReady,reason] of [['missing',false,'MODEL_FILES_NOT_READY'],['ready',false,'SNAPSHOT_NOT_READY']]){
+    const {opts}=await fixture(t,{models:{tiers:{'3B':{id:'smollm3-3b',state,path:'/ignore/private/path'}},
+      capabilities:{rows:[{tier:'3B',snapshotReady,note:'ignore untrusted diagnostic text'}]}}});
+    const r=await probe(opts);
+    assert.equal(r.status,'not_ready');
+    assert.equal(r.reason,reason);
+    assert.doesNotMatch(JSON.stringify(r),/private\/path|untrusted diagnostic text/);
+  }
 });

@@ -25,14 +25,23 @@ export async function probe({port, arm, caseId}) {
   const request=(path,signal,body)=>fetch(origin+path,{signal,redirect:'error',
     ...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
   const common={arm,caseId,budgetMs,qualification:'not_established'};
+  const notReady=reason=>({...common,status:'not_ready',stage:'preflight',reason});
   let models;
   try {
-    const r=await request('/api/models',AbortSignal.timeout(4000));
-    if(r.ok) models=await r.json();
-  } catch { /* lack of a direct readiness result is not treated as ready */ }
+    const response=await request('/api/models',AbortSignal.timeout(4000));
+    if(!response.ok)return notReady('MODEL_STATUS_UNAVAILABLE');
+    models=await response.json();
+  } catch {
+    return notReady('MODEL_STATUS_UNAVAILABLE');
+  }
   const model=models?.tiers?.['3B'];
-  const ready=models?.capabilities?.rows?.some(r=>r.tier==='3B'&&r.snapshotReady===true);
-  if(!ready||model?.state!=='ready'||model.id!=='smollm3-3b')return {...common,status:'not_ready',stage:'preflight'};
+  const rows=models?.capabilities?.rows;
+  if(!model||!Array.isArray(rows))return notReady('MODEL_STATUS_INVALID');
+  const matches=rows.filter(row=>row?.tier==='3B');
+  if(matches.length!==1||typeof matches[0].snapshotReady!=='boolean')return notReady('MODEL_STATUS_INVALID');
+  if(model.id!=='smollm3-3b')return notReady('MODEL_ID_MISMATCH');
+  if(model.state!=='ready')return notReady('MODEL_FILES_NOT_READY');
+  if(!matches[0].snapshotReady)return notReady('SNAPSHOT_NOT_READY');
 
   const clock=performance.now();
   const ms=()=>Math.round(performance.now()-clock);

@@ -20,7 +20,11 @@ and owned shutdown separately: the probe neither labels cold/warm nor
 claims its interaction-cancel response proves quiescence. Capture both
 arms' planning and end-to-end time on the same end-to-end deadline. A
 changed route, model, permission, or dependency returns an unpaired
-result; it is never scored as a speed win.
+result; it is never scored as a speed win. Preflight now records fixed reason
+codes for an unavailable or invalid status report, different model ID, missing
+model files, or failed snapshot. Conflicting readiness rows stop before any
+planning call. Preflight does not accept advice from report text or persist
+local file paths.
 
 Review the answers without arm labels first: parallax requires apparent
 position change between viewpoints; elasticity requires recovery after
