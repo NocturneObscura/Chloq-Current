@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdtemp, rm} from 'node:fs/promises';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
@@ -13,48 +11,63 @@ const scratch = await mkdtemp(path.join(os.tmpdir(), 'chloq-app-smoke-'));
 let child;
 let exited;
 let log = '';
+let stdout = '';
+let didExit = false;
 try {
-  const reserve = net.createServer().listen(0, '127.0.0.1');
-  await once(reserve, 'listening');
-  const {port} = reserve.address();
-  await new Promise((resolve, reject) => reserve.close(error => error ? reject(error) : resolve()));
   const nativeEnv = Object.fromEntries(['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP']
     .filter(key => process.env[key]).map(key => [key, process.env[key]]));
   child = spawn(process.execPath, [path.join(root, 'backend/server.js')], {
     cwd: root,
     env: {...nativeEnv, HOME: scratch, USERPROFILE: scratch,
-      CHLOQ_HOST: '127.0.0.1', CHLOQ_PORT: String(port),
+      CHLOQ_HOST: '127.0.0.1', CHLOQ_PORT: '0',
       CHLOQ_KEYSTORE_DIR: path.join(scratch, 'keys'),
       CHLOQ_PROJECT_MEMORY_DIR: path.join(scratch, 'projects')},
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   exited = new Promise(resolve => {
-    child.once('error', error => resolve({error}));
-    child.once('exit', (code, signal) => resolve({code, signal}));
+    child.once('error', error => { didExit = true; resolve({error}); });
+    child.once('exit', (code, signal) => { didExit = true; resolve({code, signal}); });
   });
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => {
     log = (log + data.toString()).slice(-3000);
   });
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', chunk => { stdout = (stdout + chunk).slice(-3000); });
+  // Let the child's server bind port 0 itself. Never contact a released port.
+  const deadline = Date.now() + 12000;
+  let port;
+  while (Date.now() < deadline && !didExit) {
+    const match = /^CHLOQ 3\.0 Web Application running at http:\/\/localhost:(\d{1,5})\r?\n/m.exec(stdout);
+    if (match) { port = Number(match[1]); break; }
+    await delay(125);
+  }
+  assert.ok(port > 0 && port <= 65535 && !didExit, 'owned app must report its bound port');
   const request = (route, body) => fetch(`http://127.0.0.1:${port}${route}`, {
-    signal: AbortSignal.timeout(4000),
+    signal: AbortSignal.timeout(4000), redirect: 'error',
     ...(body === undefined ? {} : {method: 'POST',
       headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}),
   });
-  let page;
-  const deadline = Date.now() + 12000;
-  while (Date.now() < deadline && child.exitCode === null) {
-    try { page = await request('/'); break; }
-    catch { await delay(125); }
-  }
-  assert.equal(page?.status, 200, 'application should start on loopback');
+  const page = await request('/');
+  assert.equal(page.status, 200, 'application should start on loopback');
   assert.match(await page.text(), /CHLOQ/);
+  for (const route of ['/app.js', '/modelCapabilities.js']) {
+    const asset = await request(route);
+    assert.equal(asset.status, 200, route);
+    assert.match(asset.headers.get('content-type') ?? '', /^text\/javascript\b/, route);
+    assert.ok((await asset.text()).trim(), `${route} must not be empty`);
+  }
+  const denied = await request('/api/orchestrate', {prompt: 'Test prompt', executionMode: 'cloud',
+    outboundPermissions: {cloud: false, web: false}});
+  assert.equal(denied.status, 403, 'denied cloud request must not proceed');
+  assert.equal((await denied.json()).error, 'OUTBOUND_CLOUD_DENIED');
   for (const route of ['/api/metrics', '/api/models']) {
     const response = await request(route);
     assert.equal(response.status, 200, route);
     assert.equal(typeof await response.json(), 'object', route);
   }
   const response = await request('/api/execute-task',
-    {taskId: 1, description: 'hello', hub: 'local', selected_model: 'local:greeting-rule'});
+    {taskId: 1, description: 'hello', hub: 'local', selected_model: 'local:greeting-rule',
+      outboundPermissions: {cloud: false, web: false}});
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.equal(result.execution_status, 'completed');
@@ -77,10 +90,13 @@ try {
         throw new Error('Owned Node process needed forced stop');
       }
       if (stopped.error) throw stopped.error;
+      if (process.platform !== 'win32') assert.equal(stopped.code, 0, 'owned app must shut down cleanly');
     }
   } finally {
     await rm(scratch, {recursive: true, force: true});
   }
 }
 console.log(JSON.stringify({platform: process.platform, appSmoke: 'passed',
+  browserAssets: 'served', cloudDenial: 'passed',
+  nodeShutdown: process.platform === 'win32' ? 'process_exit_only' : 'graceful_exit',
   nativeInference: 'not_tested', windowsExecutable: 'not_tested'}));
