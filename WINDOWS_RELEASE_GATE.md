@@ -5,7 +5,7 @@ Run `node scripts/smoke_app.mjs` on Node 18.19+ from a normal checkout. The manu
 Windows-hosted runner; it is a source-app check, not an executable check. It
 starts only the app's own Node process on loopback with an isolated temporary
 profile, does not load models or send requests to a cloud provider, and waits
-for that process to exit. It has passed on Linux, not yet on Windows.
+for that process to exit. It passed on Linux and on a Windows Server runner.
 
 Before shipping:
 
@@ -28,3 +28,16 @@ Before shipping:
    product material not intended for publication. Keep the original repository
    private and untouched. Add the requested all-rights-reserved notice, then
    make only this repository public after the release checks pass.
+
+## Verification so far
+
+- [Windows source smoke passed](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899562408)
+  on `9ee89f8` after fixing CRLF checkout drift. That run checked source documentation,
+  app startup, loopback, Local Only deterministic greeting, malformed-request
+  refusal, and owned Node server exit. It did not start a native inference worker.
+- The Linux VM passed the changed RAM-display and cgroup regression tests and
+  the startup smoke. Its full software suite was not green: many storage tests
+  intentionally refused the VM's Git-marked temp ancestors. No storage guard was
+  disabled. [Clean-checkout Linux workflow](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899570657).
+- [Experimental Windows process probe](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899701764)
+  is separate from the app. Treat its outcome as OS-mechanics evidence only.
