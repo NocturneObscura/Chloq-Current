@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemini - Layered with CHLOQ 2.0 Router</title>
+  <!-- Google Fonts: Outfit (Header) & Inter (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- KaTeX Math Rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- Marked.js Markdown Parser -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Left Column: Gemini Chat Interface -->
+    <main class="chat-column">
+      <header class="chat-header">
+        <div class="header-logo">
+          <!-- Gemini Sparkle SVG -->
+          <svg class="logo-svg" viewBox="0 0 24 24" fill="url(#gemini-gradient)">
+            <defs>
+              <linearGradient id="gemini-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4285f4" />
+                <stop offset="50%" stop-color="#9b51e0" />
+                <stop offset="100%" stop-color="#ea4335" />
+              </linearGradient>
+            </defs>
+            <path d="M12 2a1 1 0 0 1 .894.553l2.3 4.6 4.6 2.3a1 1 0 0 1 0 1.788l-4.6 2.3-2.3 4.6a1 1 0 0 1-1.788 0l-2.3-4.6-4.6-2.3a1 1 0 0 1 0-1.788l4.6-2.3 2.3-4.6A1 1 0 0 1 12 2z" />
+          </svg>
+          <div class="logo-text">
+            <h1>Gemini 2.5 Flash</h1>
+            <span class="sub-logo">Layered with CHLOQ 2.0 Router</span>
+          </div>
+        </div>
+        <div class="algo-selector-container" style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+          <div style="display: flex; align-items: center; gap: 4px; width: 100%;">
+            <input type="password" id="gemini-key-input" class="premium-input" placeholder="Google AI Key (Gemini)..." title="Enter your Gemini API key to run actual cloud tasks" style="flex: 1;">
+            <button id="save-key-btn" class="premium-btn-small" title="Save key to encrypted keystore" style="padding: 4px 10px; font-size: 11px; cursor: pointer; background: var(--accent-color); color: var(--bg-primary); border: none; border-radius: 6px; white-space: nowrap;">Save</button>
+          </div>
+          <div id="saved-keys-list" style="display: flex; flex-wrap: wrap; gap: 4px; width: 100%; font-size: 10px; color: var(--text-muted);"></div>
+        </div>
+      </header>
+
+      <section class="message-area" id="chat-log">
+        <div class="assistant-welcome">
+          <div class="welcome-avatar-wrapper">
+            <svg class="welcome-sparkle" viewBox="0 0 24 24" fill="url(#gemini-gradient)">
+              <path d="M12 2a1 1 0 0 1 .894.553l2.3 4.6 4.6 2.3a1 1 0 0 1 0 1.788l-4.6 2.3-2.3 4.6a1 1 0 0 1-1.788 0l-2.3-4.6-4.6-2.3a1 1 0 0 1 0-1.788l4.6-2.3 2.3-4.6A1 1 0 0 1 12 2z" />
+            </svg>
+          </div>
+          <h2>Hello, I'm Gemini.</h2>
+          <p>I route prompts intelligently between local and cloud AI based on your device conditions. Try a prompt or simulate scenarios on the right.</p>
+          <div class="welcome-suggestions">
+            <button class="suggest-btn" onclick="useSuggestion('Summarize this paragraph')">Summarize a short paragraph (Test 1)</button>
+            <button class="suggest-btn" onclick="useSuggestion('Analyze quantum entanglement and predict applications to cryptography')">Evaluate complex physics theories (Test 2)</button>
+            <button class="suggest-btn" onclick="useSuggestion('Extract data from text, analyze patterns, format into report')">Run multi-step pipeline (Test 3)</button>
+            <button class="suggest-btn" onclick="useSuggestion('Evaluate performance metrics and compile thermal report 16')">Divergence Case (Test 5: LOCAL vs CLOUD)</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="chat-footer">
+        <div class="input-capsule">
+          <textarea id="prompt-input" placeholder="Ask Gemini something..." rows="1"></textarea>
+          <div class="input-actions">
+            <label class="img-upload-btn" title="Upload image" for="image-upload-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </label>
+            <input type="file" id="image-upload-input" accept="image/*" style="display:none;">
+            <button class="send-btn" id="send-button" title="Send message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Right Column: Distributive System Panel -->
+    <aside class="distributive-column">
+      <header class="sidebar-header">
+        <h2>Distributive System</h2>
+        <span class="status-indicator live" id="system-status-indicator">
+          <span class="indicator-dot"></span>
+          Live Health Monitoring
+        </span>
+      </header>
+
+      <!-- Section 1: Laptop Operating State (Visualized Gauges) -->
+      <section class="sidebar-section">
+        <h3>Laptop Operating State</h3>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>CPU Load</span>
+              <span class="metric-val" id="cpu-val">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="cpu-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>CPU Temperature</span>
+              <span class="metric-val" id="temp-val">0°C</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="temp-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>Memory Pressure</span>
+              <span class="metric-val" id="ram-val">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="ram-bar" style="width: 0%"></div>
+            </div>
+            <div class="ram-subtext" id="ram-subtext">Free: 0MB / Total: 0MB</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>Battery Level</span>
+              <span class="metric-val" id="battery-val">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="battery-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="metric-card full-width">
+            <div class="power-status">
+              <div class="power-item">
+                <span class="power-label">Power Source:</span>
+                <span class="power-val" id="source-val">Loading...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1.25: User RAM Headroom Setting (FIX 5) -->
+      <section class="sidebar-section">
+        <h3>RAM Headroom Reserve</h3>
+        <div class="sandbox-input-group" style="padding: 4px 0;">
+          <div class="range-labels">
+            <label for="ram-reserve-slider">Keep at least this % of RAM free:</label>
+            <span class="range-value" id="ram-reserve-val">20%</span>
+          </div>
+          <input type="range" id="ram-reserve-slider" min="5" max="50" value="20" class="premium-range" title="Minimum % of total RAM that should stay free for OS and other apps. CHLOQ will route tasks to cloud when free RAM drops near this floor.">
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">
+            Lower = more local execution, higher = safer for background apps
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1.5: Scenario Simulator (Sandbox Mode) -->
+      <section class="sidebar-section sandbox-section">
+        <div class="sandbox-section-header">
+          <h3>Scenario Sandbox Simulator</h3>
+          <div class="toggle-container">
+            <span class="toggle-label" id="sandbox-mode-status">Live</span>
+            <label class="switch-toggle" title="Toggle between Live Hardware Metrics and Sandbox Mode">
+              <input type="checkbox" id="sandbox-toggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="sandbox-controls" id="sandbox-controls" style="display: none;">
+          <div class="sandbox-input-group">
+            <label for="sb-prompt">Simulated Prompt:</label>
+            <input type="text" id="sb-prompt" class="premium-text-input" value="Evaluate performance metrics and compile thermal report 16">
+          </div>
+
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-cpu">Simulated CPU Load:</label>
+              <span class="range-value" id="sb-cpu-val">30%</span>
+            </div>
+            <input type="range" id="sb-cpu" min="0" max="100" value="30" class="premium-range">
+          </div>
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-temp">Simulated CPU Temp:</label>
+              <span class="range-value" id="sb-temp-val">90°C</span>
+            </div>
+            <input type="range" id="sb-temp" min="20" max="115" value="90" class="premium-range">
+          </div>
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-ram">Simulated RAM Free:</label>
+              <span class="range-value" id="sb-ram-val">4096MB</span>
+            </div>
+            <input type="range" id="sb-ram" min="512" max="8192" value="4096" class="premium-range">
+          </div>
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-battery">Battery Level:</label>
+              <span class="range-value" id="sb-battery-val">80%</span>
+            </div>
+            <input type="range" id="sb-battery" min="0" max="100" value="80" class="premium-range">
+          </div>
+          <div class="sandbox-input-group check-row">
+            <input type="checkbox" id="sb-plugged" checked>
+            <label for="sb-plugged">AC Power Plugged In</label>
+          </div>
+          <button class="sandbox-btn" id="sb-run-btn">Run Sandbox Route</button>
+        </div>
+      </section>
+
+      <!-- Section 2: Active Routing Ratios & Headroom Caps -->
+      <section class="sidebar-section">
+        <h3>Active Routing Ratio</h3>
+        <div class="ratio-card">
+          <div class="ratio-values">
+            <div class="ratio-box local">
+              <span class="box-pct" id="ratio-local-pct">0%</span>
+              <span class="box-lbl">Local Allocation</span>
+            </div>
+            <div class="ratio-box cloud">
+              <span class="box-pct" id="ratio-cloud-pct">0%</span>
+              <span class="box-lbl">Cloud Allocation</span>
+            </div>
+          </div>
+          <div class="ratio-track">
+            <div class="ratio-fill-local" id="ratio-local-fill" style="width: 0%"></div>
+            <div class="ratio-fill-cloud" id="ratio-cloud-fill" style="width: 0%"></div>
+          </div>
+          <div class="ratio-comparison-details" id="ratio-comparison-details" style="font-size: 11px; color: var(--text-muted); text-align: center; margin: 8px 0;">
+            Compute (C1): 0% | Memory (C2): 0% | Complexity (C3): 0%
+          </div>
+          <div class="headroom-banner" id="headroom-reserve-container" style="display: none;">
+            <div class="headroom-header">
+              <span>Device Headroom Applied:</span>
+              <strong id="headroom-pct">0% Reserved</strong>
+            </div>
+            <p>Local ratio capped dynamically to preserve system stability.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Task Decomposition & Assignment -->
+      <section class="sidebar-section flex-grow">
+        <h3>Task Execution Breakdown</h3>
+        <div class="task-breakdown-container">
+          <div class="empty-state" id="tasks-empty-state">
+            Decomposed subtasks will appear here during execution.
+          </div>
+          
+          <ul class="task-list" id="task-list" style="display: none;">
+            <!-- Rendered tasks dynamically -->
+          </ul>
+        </div>
+      </section>
+
+      <!-- Section 4: Execution Planner & Streaming Status -->
+      <section class="sidebar-section">
+        <h3>Sequential Execution Plan</h3>
+        <div class="execution-planner-container">
+          <div class="empty-state" id="plan-empty-state">
+            Execution groups will appear here during orchestration.
+          </div>
+          
+          <div class="groups-list" id="groups-list" style="display: none;">
+            <!-- Rendered execution groups dynamically -->
+          </div>
+
+          <!-- Streaming Live Panel -->
+          <div class="streaming-monitor" id="streaming-monitor" style="display: none;">
+            <div class="streaming-monitor-header">
+              <span class="pulse-dot"></span>
+              <h4>Live Cross-Hub Stream</h4>
+            </div>
+            <div class="stream-flow-visual">
+              <div class="flow-hub local">Local</div>
+              <div class="flow-arrows">
+                <div class="flowing-particles"></div>
+              </div>
+              <div class="flow-hub cloud">Cloud</div>
+            </div>
+            <div class="stream-log-container" id="stream-log-container">
+              <!-- Streaming text outputs -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

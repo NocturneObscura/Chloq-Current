@@ -1,0 +1,1 @@
+Calculate 17 times 23. Output only the integer.

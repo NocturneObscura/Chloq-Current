@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {modelAvailability} from '../backend/modelAvailability.js';
+test('model inventory distinguishes heat, memory, missing files and reservations',()=>{
+  const model={state:'ready',estimatedResidentMb:1300,estimatedTaskMb:300};
+  const metrics={ram_available_mb:2600,cpu_temp_celsius:50,swap_free_mb:10000};
+  const view=(m=model,h=metrics,o={})=>modelAvailability('1B',m,h,o);
+  assert.equal(view().runnableNow,true);
+  assert.equal(view(model,metrics,{reservedRamMb:200}).runnableNow,false);
+  assert.equal(view(model,metrics,{reservedRamMb:200}).requiredAvailableMb,2764);
+  assert.match(view(model,{...metrics,cpu_temp_celsius:95}).reason,/temperature/i);
+  assert.match(view(model,{...metrics,cpu_temp_celsius:null}).reason,/temperature/i);
+  assert.match(view({...model,state:'missing'}).reason,/missing/);
+  assert.match(view(model,{...metrics,ram_available_mb:1000}).reason,/RAM/);
+  assert.equal(view().boundedSwapMb,0);
+  assert.match(view(model,metrics,{reservedRamMb:NaN}).reason,/reservation/);
+  assert.equal(view(model,{cpu_temp_celsius:50,ram_free_mb:2600}).runnableNow,false);
+  assert.equal(view(model,{...metrics,ram_available_mb:1200},{residentTier:'1B'}).runnableNow,true);
+  assert.equal(view({...model,estimatedTaskMb:-1},metrics,{residentTier:'1B'}).runnableNow,false);
+});

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHLOQ — Local-first AI Orchestrator</title>
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- No third-party assets: private conversations must not require CDN code. -->
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Left Column: Gemini Chat Interface -->
+    <main class="chat-column">
+      <header class="chat-header">
+        <div class="header-logo">
+          <!-- CHLOQ routing mark -->
+          <svg class="logo-svg" viewBox="0 0 24 24" fill="url(#gemini-gradient)">
+            <defs>
+              <linearGradient id="gemini-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4285f4" />
+                <stop offset="50%" stop-color="#9b51e0" />
+                <stop offset="100%" stop-color="#ea4335" />
+              </linearGradient>
+            </defs>
+            <path d="M12 2a1 1 0 0 1 .894.553l2.3 4.6 4.6 2.3a1 1 0 0 1 0 1.788l-4.6 2.3-2.3 4.6a1 1 0 0 1-1.788 0l-2.3-4.6-4.6-2.3a1 1 0 0 1 0-1.788l4.6-2.3 2.3-4.6A1 1 0 0 1 12 2z" />
+          </svg>
+          <div class="logo-text">
+            <h1>CHLOQ</h1>
+            <span class="sub-logo">Local-first AI orchestration</span>
+          </div>
+        </div>
+        <div class="algo-selector-container" style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+          <div style="display: flex; align-items: center; gap: 4px; width: 100%;">
+            <select id="key-provider" aria-label="Cloud key provider"><option value="gemini">Gemini</option><option value="nvidia">NVIDIA</option></select>
+            <input type="password" id="gemini-key-input" class="premium-input" placeholder="Cloud API key..." title="Enter a key for the selected provider, then Save" style="flex: 1;">
+            <button id="save-key-btn" class="premium-btn-small" title="Save key to encrypted keystore" style="padding: 4px 10px; font-size: 11px; cursor: pointer; background: var(--accent-color); color: var(--bg-primary); border: none; border-radius: 6px; white-space: nowrap;">Save</button>
+          </div>
+          <button type="button" id="reload-keys-btn">Reload saved keys</button>
+          <div id="saved-keys-list" style="display: flex; flex-wrap: wrap; gap: 4px; width: 100%; font-size: 10px; color: var(--text-muted);"></div>
+          <span id="key-status" role="status"></span>
+          <span id="key-recovery-status" role="status"></span>
+        </div>
+      </header>
+      <section class="privacy-controls" aria-label="Conversation privacy">
+        <label><input type="checkbox" id="private-mode-toggle"> Private conversation — local only</label>
+        <span id="privacy-status" role="status">Normal mode: cloud fallback and web search may send content externally.</span>
+      </section>
+
+      <section class="privacy-controls" aria-label="Execution preference">
+        <label for="execution-mode-select">Next request</label>
+        <select id="execution-mode-select" aria-describedby="execution-mode-status">
+          <option value="local">Local only</option>
+          <option value="balanced">Hybrid · standard routing</option>
+          <option value="cloud">Direct cloud</option>
+        </select>
+        <label><input type="checkbox" id="allow-web-search" checked> Allow web search</label>
+        <span id="execution-mode-status" role="status">Standard routing may use local planning and cloud fallback. Changes apply to the next request.</span>
+      </section>
+
+      <details id="project-memory-panel" class="project-memory">
+        <summary>Project notes <span>Local only</span></summary>
+        <div class="memory-body">
+          <p class="memory-help">Save sourced notes on this device, then explicitly select whole notes for local-only chat. Changing the selection starts a fresh conversation. A fitting note still needs an available local model.</p>
+          <div class="memory-project-controls">
+            <label for="memory-project-input">Project name</label>
+            <input id="memory-project-input" value="chloq" maxlength="48" pattern="[a-z][a-z0-9_-]{0,47}" autocomplete="off" spellcheck="false" aria-describedby="memory-project-help">
+            <span id="memory-project-help" class="memory-help">Use lowercase letters, numbers, hyphens or underscores; start with a letter.</span>
+            <p class="memory-help">Show names of projects saved on this device. Local saved records are checked; notes are not opened or added to chat.</p>
+            <button type="button" id="memory-catalog-show" disabled>Show saved projects</button>
+            <button type="button" id="memory-catalog-clear" disabled>Clear list</button>
+            <label for="memory-project-chooser">Saved projects</label>
+            <select id="memory-project-chooser" disabled aria-describedby="memory-catalog-status"><option value="">Choose a saved project</option></select>
+            <p id="memory-catalog-status" class="memory-help" role="status" aria-live="polite">Project navigation is unavailable until the notes panel is ready.</p>
+            <p id="memory-project-transition-status" class="memory-help" role="status" aria-live="polite"></p>
+            <label><input type="checkbox" id="memory-open-toggle"> Open saved notes for this project</label>
+          </div>
+          <p id="memory-status" role="status" aria-live="polite">Closed. Open notes explicitly to load them.</p>
+          <p id="memory-selection-status" class="memory-error" role="status" aria-live="polite"></p>
+          <div class="memory-actions">
+            <button type="button" id="memory-reload-button" disabled>Reload notes</button>
+            <button type="button" id="memory-new-button" disabled>New note</button>
+            <button type="button" id="memory-forget-button" class="memory-danger" disabled>Forget project — delete saved notes</button>
+          </div>
+          <label for="memory-find-input">Find in loaded notes and sources</label>
+          <input type="search" id="memory-find-input" maxlength="256" autocomplete="off" spellcheck="false" aria-describedby="memory-find-status" disabled>
+          <button type="button" id="memory-find-clear" disabled>Clear Find</button>
+          <p id="memory-find-status" class="memory-help" role="status" aria-live="polite">Open and load notes to use Find.</p>
+          <div id="memory-notes-list" aria-label="Saved project notes"></div>
+          <form id="memory-editor" hidden>
+            <h3 id="memory-editor-title">New approved note</h3>
+            <p id="memory-source-draft-status" role="status" aria-live="polite"></p>
+            <label for="memory-note-text">Note</label>
+            <textarea id="memory-note-text" rows="3" required></textarea>
+            <label for="memory-source-label">Source label</label>
+            <input id="memory-source-label" value="My project note" required autocomplete="off">
+            <label for="memory-source-reference">Source reference (optional)</label>
+            <input id="memory-source-reference" autocomplete="off" placeholder="A title or reference you can inspect later">
+            <label for="memory-source-excerpt">Copied source excerpt</label>
+            <textarea id="memory-source-excerpt" rows="3" required></textarea>
+            <button type="button" id="memory-use-note-source">Use note text as its source</button>
+            <details>
+              <summary>Optional source hash</summary>
+              <label for="memory-source-asserted-hash">Supplied SHA256 (not independently verified)</label>
+              <input id="memory-source-asserted-hash" maxlength="64" pattern="[a-f0-9]{64}" autocomplete="off">
+            </details>
+            <p class="memory-help">Sources are your supplied evidence, not independently verified facts. Keep notes short; oversized notes are rejected without shortening them.</p>
+            <label><input type="checkbox" id="memory-approve" required> I approve saving this note and copied source locally.</label>
+            <button type="submit" id="memory-save-button" disabled>Save approved note</button>
+          </form>
+          <p class="memory-help">Closing hides note bodies and clears drafts; your selected reference stays active. Changing project, selection or saved notes starts a fresh conversation. Forget project deletes saved notes and sources. Private conversations cannot use these records.</p>
+        </div>
+      </details>
+      <section id="memory-selection-badge" class="memory-selection-badge" aria-label="Active project reference" hidden>
+        <p id="memory-selection-text"></p>
+        <button type="button" id="memory-selection-clear">Clear reference and start new conversation</button>
+      </section>
+
+      <section class="message-area" id="chat-log" role="region" aria-label="Conversation history">
+        <div class="assistant-welcome">
+          <div class="welcome-avatar-wrapper">
+            <svg class="welcome-sparkle" viewBox="0 0 24 24" fill="url(#gemini-gradient)">
+              <path d="M12 2a1 1 0 0 1 .894.553l2.3 4.6 4.6 2.3a1 1 0 0 1 0 1.788l-4.6 2.3-2.3 4.6a1 1 0 0 1-1.788 0l-2.3-4.6-4.6-2.3a1 1 0 0 1 0-1.788l4.6-2.3 2.3-4.6A1 1 0 0 1 12 2z" />
+            </svg>
+          </div>
+          <h2>Compute, with evidence.</h2>
+          <p>CHLOQ decomposes each request, checks live device capacity, and assigns work locally or to the cloud. Every system reading at right includes its provenance.</p>
+          <div class="welcome-suggestions">
+            <button class="suggest-btn" data-prompt="Summarize this paragraph"><span>Quick transform</span>Summarize a short paragraph</button>
+            <button class="suggest-btn" data-prompt="Analyze quantum entanglement and predict applications to cryptography"><span>Deep analysis</span>Explore a complex technical question</button>
+            <button class="suggest-btn" data-prompt="Extract data from text, analyze patterns, format into report"><span>Orchestrated task</span>Extract, analyze, and format a report</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="chat-footer floating-footer">
+        <div class="conversation-context-controls">
+          <p id="answer-announcement" role="status" aria-live="polite" aria-atomic="true" class="visually-hidden"></p>
+          <p id="conversation-context-status" role="status" aria-live="polite" hidden></p>
+          <button type="button" id="stop-request-button" hidden disabled>Stop request</button>
+          <button type="button" id="new-conversation-button">New conversation · keep draft</button>
+        </div>
+        <div class="input-capsule floating-capsule">
+          <label class="visually-hidden" for="prompt-input">Message to CHLOQ</label>
+          <textarea id="prompt-input" placeholder="Give CHLOQ a task…" rows="1"></textarea>
+          <div class="input-actions">
+            <label class="img-upload-btn" title="Upload image" for="image-upload-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </label>
+            <input type="file" id="image-upload-input" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" style="display:none;">
+            <button class="send-btn magnetic-btn" id="send-button" title="Send message">
+              <div class="btn-glow"></div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Right Column: Distributive System Panel -->
+    <aside class="distributive-column">
+      <header class="sidebar-header">
+        <div><span class="eyebrow">SYSTEM EVIDENCE</span><h2>Runtime telemetry</h2></div>
+        <span class="status-indicator live" id="system-status-indicator">
+          <span class="indicator-dot"></span>
+          Connecting…
+        </span>
+      </header>
+
+      <!-- Section 1: Laptop Operating State (Visualized Gauges) -->
+      <section class="sidebar-section">
+        <div class="section-heading"><h3>Device state</h3><span id="observed-at">—</span></div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>CPU Load</span>
+              <span class="metric-val" id="cpu-val">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="cpu-bar" style="width: 0%"></div>
+            </div>
+            <div class="metric-source" id="cpu-source">Awaiting sample</div>
+          </div>
+          
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>CPU Temperature</span>
+              <span class="metric-val" id="temp-val">0°C</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="temp-bar" style="width: 0%"></div>
+            </div>
+            <div class="metric-source" id="temp-source">Awaiting sensor</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>Memory Pressure</span>
+              <span class="metric-val" id="ram-val">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="ram-bar" style="width: 0%"></div>
+            </div>
+            <div class="ram-subtext" id="ram-subtext">Available: —</div>
+            <div class="metric-source" id="ram-source">Awaiting sample</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span>Battery Level</span>
+              <span class="metric-val" id="battery-val">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="battery-bar" style="width: 0%"></div>
+            </div>
+            <div class="metric-source" id="battery-source">Awaiting sensor</div>
+          </div>
+
+          <div class="metric-card full-width">
+            <div class="power-status">
+              <div class="power-item">
+                <span class="power-label">Power Source:</span>
+                <span class="power-val" id="source-val">Loading...</span>
+              </div>
+              <div class="metric-source" id="power-source-meta">Awaiting sensor</div>
+            </div>
+          </div>
+        </div>
+        <div class="fact-strip">
+          <div><span>1m load</span><strong id="load-val">—</strong></div>
+          <div><span>Swap used</span><strong id="swap-val">—</strong></div>
+          <div><span>Disk free</span><strong id="disk-val">—</strong></div>
+        </div>
+      </section>
+
+      <section class="sidebar-section">
+        <h3>Device &amp; model capabilities</h3>
+        <button type="button" id="check-models-button" class="model-check-button">Check this device</button>
+        <div id="local-model-inventory" role="status" aria-live="polite">Compare installed models, estimated memory fit, and live headroom without loading a model.</div>
+      </section>
+
+      <!-- Section 1.25: User RAM Headroom Setting (FIX 5) -->
+      <section class="sidebar-section">
+        <h3>RAM Headroom Reserve</h3>
+        <div class="sandbox-input-group" style="padding: 4px 0;">
+          <div class="range-labels">
+            <label for="ram-reserve-slider">RAM reserve override (move to apply):</label>
+            <span class="range-value" id="ram-reserve-val">20%</span>
+          </div>
+          <input type="range" id="ram-reserve-slider" min="5" max="50" value="20" class="premium-range" title="Move to set an explicit reserve. Experimental tools otherwise use adaptive headroom; legacy model routing retains its configured reserve. Safety floors always apply.">
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">
+            Lower = more local execution, higher = safer for background apps
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1.5: Scenario Simulator (Sandbox Mode) -->
+      <section class="sidebar-section sandbox-section">
+        <div class="sandbox-section-header">
+          <h3>Scenario Sandbox Simulator</h3>
+          <div class="toggle-container">
+            <span class="toggle-label" id="sandbox-mode-status">Live</span>
+            <label class="switch-toggle" title="Toggle between Live Hardware Metrics and Sandbox Mode">
+              <input type="checkbox" id="sandbox-toggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="sandbox-controls" id="sandbox-controls" style="display: none;">
+          <div class="sandbox-input-group">
+            <label for="sb-prompt">Simulated Prompt:</label>
+            <input type="text" id="sb-prompt" class="premium-text-input" value="Evaluate performance metrics and compile thermal report 16">
+          </div>
+
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-cpu">Simulated CPU Load:</label>
+              <span class="range-value" id="sb-cpu-val">30%</span>
+            </div>
+            <input type="range" id="sb-cpu" min="0" max="100" value="30" class="premium-range">
+          </div>
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-temp">Simulated CPU Temp:</label>
+              <span class="range-value" id="sb-temp-val">90°C</span>
+            </div>
+            <input type="range" id="sb-temp" min="20" max="115" value="90" class="premium-range">
+          </div>
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-ram">Simulated RAM Free:</label>
+              <span class="range-value" id="sb-ram-val">4096MB</span>
+            </div>
+            <input type="range" id="sb-ram" min="512" max="8192" value="4096" class="premium-range">
+          </div>
+          <div class="sandbox-input-group">
+            <div class="range-labels">
+              <label for="sb-battery">Battery Level:</label>
+              <span class="range-value" id="sb-battery-val">80%</span>
+            </div>
+            <input type="range" id="sb-battery" min="0" max="100" value="80" class="premium-range">
+          </div>
+          <div class="sandbox-input-group check-row">
+            <input type="checkbox" id="sb-plugged" checked>
+            <label for="sb-plugged">AC Power Plugged In</label>
+          </div>
+          <button class="sandbox-btn" id="sb-run-btn">Run Sandbox Route</button>
+        </div>
+      </section>
+
+      <!-- Section 2: Active Routing Ratios & Headroom Caps -->
+      <section class="sidebar-section">
+        <div class="section-heading"><h3>Routing estimate</h3><span class="estimate-pill">HEURISTIC</span></div>
+        <div class="ratio-card">
+          <div class="ratio-values">
+            <div class="ratio-box local">
+              <span class="box-pct" id="ratio-local-pct">0%</span>
+              <span class="box-lbl">Local policy score</span>
+            </div>
+            <div class="ratio-box cloud">
+              <span class="box-pct" id="ratio-cloud-pct">0%</span>
+              <span class="box-lbl">Complement (not usage)</span>
+            </div>
+          </div>
+          <div class="ratio-track">
+            <div class="ratio-fill-local" id="ratio-local-fill" style="width: 0%"></div>
+            <div class="ratio-fill-cloud" id="ratio-cloud-fill" style="width: 0%"></div>
+          </div>
+          <div class="ratio-comparison-details" id="ratio-comparison-details" style="font-size: 11px; color: var(--text-muted); text-align: center; margin: 8px 0;">
+            Compute stress: 0% · Memory pressure: 0% · Task estimate: 0%
+          </div>
+          <div class="headroom-banner" id="headroom-reserve-container" style="display: none;">
+            <div class="headroom-header">
+              <span>Routing Safety Cap:</span>
+              <strong id="headroom-pct">0% local routing score</strong>
+            </div>
+            <p>Local ratio capped dynamically to preserve system stability.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Task Decomposition & Assignment -->
+      <section class="sidebar-section flex-grow">
+        <h3>Task Execution Breakdown</h3>
+        <div class="task-breakdown-container">
+          <div class="empty-state" id="tasks-empty-state">
+            Decomposed subtasks will appear here during execution.
+          </div>
+          
+          <ul class="task-list" id="task-list" style="display: none;">
+            <!-- Rendered tasks dynamically -->
+          </ul>
+        </div>
+      </section>
+
+      <!-- Section 4: Execution Planner & Streaming Status -->
+      <section class="sidebar-section">
+        <h3>Sequential Execution Plan</h3>
+        <div class="execution-planner-container">
+          <div class="empty-state" id="plan-empty-state">
+            Execution groups will appear here during orchestration.
+          </div>
+          
+          <div class="groups-list" id="groups-list" style="display: none;">
+            <!-- Rendered execution groups dynamically -->
+          </div>
+
+          <!-- Streaming Live Panel -->
+          <div class="streaming-monitor" id="streaming-monitor" style="display: none;">
+            <div class="streaming-monitor-header">
+              <span class="pulse-dot"></span>
+              <h4>Execution trace</h4>
+            </div>
+            <div class="stream-flow-visual" id="stream-flow-visual">
+              <div class="flow-hub local">Local</div>
+              <div class="flow-arrows left-arrow">
+                <div class="flowing-particles local-particles" id="particles-local"></div>
+              </div>
+              <div class="flow-node center" id="routing-center-node">
+                 <div class="node-core"></div>
+                 <div class="node-ring"></div>
+              </div>
+              <div class="flow-arrows right-arrow">
+                <div class="flowing-particles cloud-particles" id="particles-cloud"></div>
+              </div>
+              <div class="flow-hub cloud">Cloud</div>
+            </div>
+            <div class="stream-log-container" id="stream-log-container">
+              <!-- Streaming text outputs -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+  </div>
+
+  <script src="imageAttachment.js"></script>
+  <script src="app.js"></script>
+  <script type="module" src="searchSources.js"></script>
+  <script type="module" src="projectMemoryPanel.js"></script>
+</body>
+</html>

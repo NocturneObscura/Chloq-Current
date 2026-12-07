@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawn} from 'node:child_process';
+import http from 'node:http';
+
+const projectId='harbor-demo';
+const note=text=>({text,approved:true,source:{label:'Fictional public brief',reference:'fixture:harbor',excerpt:text}});
+const base={projectId,enabled:true,privateMode:false};
+async function app(temporary) {
+  const child=spawn(process.execPath,['backend/server.js'],{env:{...process.env,CHLOQ_HOST:'127.0.0.1',CHLOQ_PORT:'0',
+    CHLOQ_ARCHITECTURE_V2:'0',CHLOQ_KEYSTORE_DIR:path.join(temporary,'keys'),CHLOQ_PROJECT_MEMORY_DIR:path.join(temporary,'records')},stdio:['ignore','pipe','pipe']});
+  const endpoint=await new Promise((resolve,reject)=>{
+    let output='';const timer=setTimeout(()=>reject(Error('MEMORY_APP_STARTUP_TIMEOUT')),10000);
+    child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/localhost:(\d+)/);if(match){clearTimeout(timer);resolve('http://127.0.0.1:'+match[1]);}});
+    child.once('exit',()=>{clearTimeout(timer);reject(Error('MEMORY_APP_EXITED'));});
+  });
+  return {endpoint,async stop(){child.kill('SIGTERM');await new Promise(resolve=>{if(child.exitCode!==null||child.signalCode!==null)resolve();else child.once('exit',resolve);});}};
+}
+const post=async(endpoint,action,body)=>{
+  const response=await fetch(endpoint+'/api/project-memory/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+  return {status:response.status,headers:response.headers,body:await response.json()};
+};
+const temporary=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'chloq-memory-http-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
+
+test('POST record lifecycle persists source/revision across an actual server restart',async t=>{
+  const dir=temporary(t);let server=await app(dir);t.after(()=>server.stop());
+  const empty=await post(server.endpoint,'list',base);
+  assert.equal(empty.status,200);assert.equal(empty.body.project.enabled,false);
+  assert.equal(fs.existsSync(path.join(dir,'records')),false);
+  const saved=await post(server.endpoint,'save',{...base,expectedRevision:null,note:note('Public port is 4317.')});
+  assert.equal(saved.status,200);assert.equal(saved.body.ok,true);
+  const first=saved.body.project;
+  assert.equal(first.notes[0].policy,'local_only');assert.equal(first.notes[0].text,'Public port is 4317.');
+  await server.stop();server=await app(dir);
+  const restored=await post(server.endpoint,'list',base);assert.deepEqual(restored.body.project,first);
+  const corrected=await post(server.endpoint,'save',{...base,expectedRevision:first.revision,note:{...note('Public port is now 5328.'),id:first.notes[0].id}});
+  assert.equal(corrected.status,200);assert.notEqual(corrected.body.project.revision,first.revision);
+  const stale=await post(server.endpoint,'delete',{...base,expectedRevision:first.revision,noteId:first.notes[0].id});
+  assert.equal(stale.status,409);assert.equal(stale.body.error,'MEMORY_REVISION_CONFLICT');
+  const deleted=await post(server.endpoint,'delete',{...base,expectedRevision:corrected.body.project.revision,noteId:first.notes[0].id});
+  assert.equal(deleted.status,200);assert.equal(deleted.body.project.notes.length,0);
+  const disabled=await post(server.endpoint,'disable',{...base,expectedRevision:deleted.body.project.revision});
+  assert.equal(disabled.status,200);assert.equal(disabled.body.project.enabled,false);
+  for(const file of fs.readdirSync(path.join(dir,'records'))) {
+    const bytes=fs.readFileSync(path.join(dir,'records',file),'utf8');
+    assert.equal(bytes.includes('Public port is'),false);
+  }
+});
+
+test('private and malformed HTTP commands do not create a memory root or reveal content',async t=>{
+  const dir=temporary(t),server=await app(dir);t.after(()=>server.stop());
+  for(const action of ['list','save','delete','disable']) {
+    const valid={...base,...(action==='list'?{}:{expectedRevision:null}),
+      ...(action==='save'?{note:note('Public fixture.')}:{}) ,
+      ...(action==='delete'?{noteId:'n:12345678-1234-4234-8234-123456789abc:1'}:{})};
+    for(const privacy of [{privateMode:true},{privacyToken:'unknown-public-token',privateMode:false}]) {
+      const r=await post(server.endpoint,action,{...valid,...privacy});
+      assert.equal(r.status,403);assert.deepEqual(r.body,{ok:false,error:'MEMORY_PRIVATE_FORBIDDEN'});
+      assert.equal(r.headers.get('cache-control'),'no-store');
+    }
+    const bad=await post(server.endpoint,action,{...valid,interaction:{id:'PUBLIC_SECRET_PATH'}});
+    assert.equal(bad.status,400);assert.equal(JSON.stringify(bad.body).includes('PUBLIC_SECRET_PATH'),false);
+  }
+  const marked=note('Public fixture.');marked.source.excerpt='Public\n#PRIVATE copied source marker';
+  const refused=await post(server.endpoint,'save',{...base,expectedRevision:null,note:marked});
+  assert.equal(refused.status,403);assert.equal(fs.existsSync(path.join(dir,'records')),false);
+});
+
+test('memory route methods, suffixes, JSON and byte limits fail before storage',async t=>{
+  const dir=temporary(t),server=await app(dir);t.after(()=>server.stop());
+  const get=await fetch(server.endpoint+'/api/project-memory/list');assert.equal(get.status,405);assert.equal(get.headers.get('allow'),'POST');
+  for(const suffix of ['list?privacyToken=PUBLIC_SECRET_PATH','unknown','save/extra']) {
+    const response=await fetch(server.endpoint+'/api/project-memory/'+suffix);
+    assert.equal(response.status,404);assert.equal((await response.text()).includes('PUBLIC_SECRET_PATH'),false);
+  }
+  const malformed=await fetch(server.endpoint+'/api/project-memory/save',{method:'POST',headers:{'Content-Type':'application/json'},body:'{'});
+  assert.equal(malformed.status,400);assert.deepEqual(await malformed.json(),{ok:false,error:'MEMORY_REQUEST_INVALID'});
+  const oversized=await post(server.endpoint,'save',{...base,expectedRevision:null,note:note('x'.repeat(9000))});
+  assert.equal(oversized.status,413);assert.equal(oversized.body.error,'MEMORY_PAYLOAD_TOO_LARGE');
+  assert.equal(fs.existsSync(path.join(dir,'records')),false);
+});
+
+test('corrupt retained data yields a fixed refusal and is never silently recreated',async t=>{
+  const dir=temporary(t),server=await app(dir);t.after(()=>server.stop());
+  await post(server.endpoint,'save',{...base,expectedRevision:null,note:note('Public fixture.')});
+  const file=path.join(dir,'records','project-harbor-demo.json'),broken='PUBLIC_SECRET_PATH malformed data';
+  fs.writeFileSync(file,broken);
+  const response=await post(server.endpoint,'list',base);
+  assert.equal(response.status,503);assert.deepEqual(response.body,{ok:false,error:'MEMORY_STORAGE_CORRUPT'});
+  assert.equal(fs.readFileSync(file,'utf8'),broken);
+});
+
+test('chunk-split UTF8 survives exactly and invalid UTF8 refuses before storage',async t=>{
+  const dir=temporary(t),server=await app(dir);t.after(()=>server.stop());
+  const text='Public 雪 port is 4317.',encoded=Buffer.from(JSON.stringify({...base,expectedRevision:null,note:note(text)}));
+  const split=encoded.indexOf(Buffer.from('雪'))+1;
+  const result=await new Promise((resolve,reject)=>{
+    const request=http.request(server.endpoint+'/api/project-memory/save',{method:'POST',headers:{'Content-Type':'application/json'}},response=>{
+      const chunks=[];response.on('data',chunk=>chunks.push(chunk));response.on('end',()=>resolve({status:response.statusCode,body:JSON.parse(Buffer.concat(chunks).toString('utf8'))}));
+    });
+    request.on('error',reject);request.write(encoded.subarray(0,split));setTimeout(()=>request.end(encoded.subarray(split)),10);
+  });
+  assert.equal(result.status,200);assert.equal(result.body.project.notes[0].text,text);
+  assert.equal(result.body.project.notes[0].source.excerpt,text);
+  const bad=Buffer.from(JSON.stringify({...base,projectId:'invalid-utf8',expectedRevision:null,note:note('Public invalid byte.')}));
+  bad[bad.indexOf(Buffer.from('Public invalid byte.'))]=0xff;
+  const refused=await fetch(server.endpoint+'/api/project-memory/save',{method:'POST',headers:{'Content-Type':'application/json'},body:bad});
+  assert.equal(refused.status,400);assert.equal(fs.existsSync(path.join(dir,'records','project-invalid-utf8.json')),false);
+});

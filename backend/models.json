@@ -1,0 +1,81 @@
+{
+  "runtime": {
+    "provider": "llama.cpp",
+    "executable": "/home/nocturneobscura/.local/bin/llama",
+    "endpoint": "http://127.0.0.1:8080",
+    "singleResidentModel": true,
+    "threads": 6,
+    "contextSize": 4096,
+    "build": "b11200"
+  },
+  "tiers": {
+    "1B": {
+      "id": "llama-3.2-1b-instruct",
+      "name": "Llama-3.2-1B-Instruct",
+      "path": "models/1b/llama-3.2-1b-instruct-q4_k_m.gguf",
+      "quantization": "Q4_K_M",
+      "sha256": "6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83",
+      "estimatedResidentMb": 1300,
+      "estimatedTaskMb": 300,
+      "optional": true,
+      "roles": ["simple_qa", "formatting"],
+      "qualityStatus": "experimental_unbenchmarked",
+      "license": "llama3.2"
+    },
+    "3B": {
+      "id": "smollm3-3b",
+      "name": "SmolLM3-3B",
+      "path": "models/3b/smollm3-3b-q4_k_m.gguf",
+      "quantization": "Q4_K_M",
+      "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+      "estimatedResidentMb": 2800,
+      "estimatedTaskMb": 600,
+      "roles": ["decomposition", "summarization", "extraction", "general"]
+    },
+    "4B": {
+      "id": "qwen3-4b",
+      "name": "Qwen3-4B",
+      "path": "models/4b/qwen3-4b-q4_k_m.gguf",
+      "quantization": "Q4_K_M",
+      "sha256": "ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328",
+      "estimatedResidentMb": 3900,
+      "estimatedTaskMb": 700,
+      "optional": true,
+      "roles": ["general", "light_reasoning", "structured_output"]
+    },
+    "7B": {
+      "id": "qwen2.5-7b-instruct",
+      "name": "Qwen2.5-7B-Instruct",
+      "path": "models/7b/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "companionPaths": ["models/7b/qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf"],
+      "quantization": "Q4_K_M",
+      "sha256": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db",
+      "companionSha256": {"models/7b/qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"},
+      "estimatedResidentMb": 5600,
+      "estimatedTaskMb": 850,
+      "roles": ["coding", "analysis", "medium_reasoning"]
+    },
+    "8B": {
+      "id": "ministral-3-8b-reasoning-2512",
+      "name": "Ministral-3-8B-Reasoning-2512",
+      "path": "models/8b/ministral-3-8b-reasoning-2512-q4_k_m.gguf",
+      "quantization": "Q4_K_M",
+      "sha256": "d5a3709c98b59289f16c42845238842aaef7276f1b08bda71228a0aae23dc5b5",
+      "estimatedResidentMb": 6500,
+      "estimatedTaskMb": 950,
+      "optional": true,
+      "roles": ["deep_analysis", "complex_coding", "reasoning"]
+    },
+    "9B": {
+      "id": "gemma-2-9b-it",
+      "name": "Gemma-2-9B-it",
+      "path": "models/9b/gemma-2-9b-it-iq3_m.gguf",
+      "quantization": "IQ3_M",
+      "sha256": "d117938c5ebd91f0cbe1962236d04b42a716b03ebf54560196773f51bd1b2acb",
+      "estimatedResidentMb": 6100,
+      "estimatedTaskMb": 1000,
+      "roles": ["heavy_reasoning", "rare_local_escalation"],
+      "selectionPolicy": "explicit_rare_only"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "credentials": { "storeProfile": "replacement-v2" },
+  "ollama": {
+    "endpoint": "http://localhost:11434",
+    "timeoutMs": 30000,
+    "decomposerModel": "smollm3-3b",
+    "workerModel": "gemma-2-9b-it",
+    "mediumWorkerModel": "qwen2.5-7b-instruct",
+    "lightWorkerModel": "smollm3-3b",
+    "validatorModel": "smollm3-3b",
+    "mockMode": false
+  },
+  "webSearch": {
+    "enabled": true,
+    "maxResults": 5,
+    "timeoutMs": 8000
+  },
+  "nvidia": {
+    "endpoint": "https://integrate.api.nvidia.com/v1/chat/completions",
+    "model": "nvidia/nemotron-3-super-120b-a12b",
+    "timeoutMs": 120000
+  },
+  "hardware": {
+    "maxLocalTemperatureC": 85,
+    "fallbackCpuTemp": 55.0,
+    "fallbackBatteryPercent": 50,
+    "fallbackIsPluggedIn": false,
+    "fallbackCpuUsage": 35.0,
+    "fallbackRamFree": 4096,
+    "fallbackRamTotal": 8192
+  },
+  "routing": {
+    "complexityHighThreshold": 75,
+    "complexityLowThreshold": 30,
+    "cpuLoadThreshold": 60,
+    "ramPressureThreshold": 70,
+    "headroomCaps": {
+      "default": 0.70,
+      "highCpu": 0.50,
+      "highRamPressure": 0.45
+    },
+    "userReserve": {
+      "minFreeRamPercent": 20
+    }
+  },
+  "models": {
+    "localModelSize": "9B",
+    "mediumModelSize": "7B",
+    "lightModelSize": "3B",
+    "cloudModelName": "gemini-flash-lite-latest"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "chloq",
+  "version": "3.0.1",
+  "type": "module",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "doctor": "node scripts/doctor.mjs",
+    "start:tools": "CHLOQ_ARCHITECTURE_V2=1 node backend/server.js",
+    "docs:check": "node scripts/check_documentation.mjs",
+    "test": "npm run docs:check && node testHarness.js && node test_pipeline.mjs && node verify_part_b.mjs && node test_model_registry.mjs && node test_hardware_metrics.mjs && node test_runtime_contract.mjs && node test_nvidia_provider.mjs && node test_orchestrator_contract.mjs && node --test tests/*.test.mjs",
+    "models:download": "bash scripts/download_models.sh",
+    "models:download:middle": "bash scripts/download_models.sh middle",
+    "models:verify": "node scripts/verify_models.mjs",
+    "eval:report": "node scripts/report_outcomes.mjs",
+    "model:serve:3b": "bash scripts/start_model_server.sh 3B",
+    "model:serve:4b": "bash scripts/start_model_server.sh 4B",
+    "model:serve:7b": "bash scripts/start_model_server.sh 7B",
+    "model:serve:8b": "bash scripts/start_model_server.sh 8B",
+    "model:serve:9b": "bash scripts/start_model_server.sh 9B",
+    "start:preview": "node scripts/start_local_preview.mjs",
+    "package:build": "node scripts/build_local_release.mjs",
+    "package:verify": "node scripts/verify_local_release.mjs"
+  },
+  "engines": {
+    "node": ">=18.19"
+  },
+  "dependencies": {}
+}

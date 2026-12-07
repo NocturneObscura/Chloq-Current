@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Encrypted API key store (Part B — machine-specific, non-portable)
+keys.enc
+master.key
+
+# Environment files
+.env
+.env.local
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Test artifacts
+test_results.json
+models/**/*.gguf
+models/**/*.part
+logs/

@@ -1,0 +1,550 @@
+[
+  {
+    "name": "independent",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      }
+    ],
+    "outputs": {
+      "1": "INDEPENDENT_ALPHA",
+      "2": "INDEPENDENT_BETA"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed"
+    },
+    "expected": [
+      "INDEPENDENT_ALPHA",
+      "INDEPENDENT_BETA"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "standalone-formatting",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": null
+      }
+    ],
+    "outputs": {
+      "1": "REQUESTED_FACT",
+      "2": "REQUESTED_FORMAT"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed"
+    },
+    "expected": [
+      "REQUESTED_FACT",
+      "REQUESTED_FORMAT"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "partial-compiler",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 3,
+        "description": "Public task 3",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          1
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "PART_A",
+      "2": "INDEPENDENT_C",
+      "3": "COMBINED_A"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed",
+      "3": "completed"
+    },
+    "expected": [
+      "PART_A",
+      "INDEPENDENT_C",
+      "COMBINED_A"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "full-compiler",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 3,
+        "description": "Public task 3",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          1,
+          2
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "INTERMEDIATE_A",
+      "2": "INTERMEDIATE_B",
+      "3": "SYNTHESIZED_AB"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed",
+      "3": "completed"
+    },
+    "expected": [
+      "SYNTHESIZED_AB"
+    ],
+    "forbidden": [
+      "INTERMEDIATE_A",
+      "INTERMEDIATE_B"
+    ]
+  },
+  {
+    "name": "transitive-compiler",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": [
+          1
+        ]
+      },
+      {
+        "id": 3,
+        "description": "Public task 3",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          2
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "RAW_A",
+      "2": "RAW_B",
+      "3": "TRANSITIVE_FINAL"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed",
+      "3": "completed"
+    },
+    "expected": [
+      "TRANSITIVE_FINAL"
+    ],
+    "forbidden": [
+      "RAW_A",
+      "RAW_B"
+    ]
+  },
+  {
+    "name": "noncompiler-tail",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": [
+          1
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "FIRST_DELIVERABLE",
+      "2": "SECOND_DELIVERABLE"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed"
+    },
+    "expected": [
+      "FIRST_DELIVERABLE",
+      "SECOND_DELIVERABLE"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "failed-compiler-retains-formatting",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          1
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "REQUIRED_FORMATTED_OUTPUT",
+      "2": "[FAILED] REJECTED_FINAL"
+    },
+    "states": {
+      "1": "completed",
+      "2": "failed"
+    },
+    "expected": [
+      "REQUIRED_FORMATTED_OUTPUT",
+      "Incomplete response"
+    ],
+    "forbidden": [
+      "REJECTED_FINAL"
+    ]
+  },
+  {
+    "name": "failed-source-even-if-compiler-completed",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          1
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "FAILED_SOURCE_PAYLOAD",
+      "2": "UNVERIFIED_SYNTHESIS"
+    },
+    "states": {
+      "1": "failed",
+      "2": "completed"
+    },
+    "expected": [
+      "UNVERIFIED_SYNTHESIS",
+      "Incomplete response"
+    ],
+    "forbidden": [
+      "FAILED_SOURCE_PAYLOAD"
+    ]
+  },
+  {
+    "name": "unknown-state",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      }
+    ],
+    "outputs": {
+      "1": "COMPLETED_A",
+      "2": "UNCONFIRMED_B"
+    },
+    "states": {
+      "1": "completed"
+    },
+    "expected": [
+      "COMPLETED_A",
+      "Incomplete response"
+    ],
+    "forbidden": [
+      "UNCONFIRMED_B"
+    ]
+  },
+  {
+    "name": "empty-completed-compiler",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          1
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "PRESERVED_A",
+      "2": ""
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed"
+    },
+    "expected": [
+      "PRESERVED_A",
+      "Incomplete response"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "cyclic-compiler",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": [
+          2
+        ]
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          1
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "CYCLIC_A",
+      "2": "CYCLIC_B"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed"
+    },
+    "expected": [
+      "CYCLIC_A",
+      "CYCLIC_B"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "missing-dependency",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          99
+        ]
+      }
+    ],
+    "outputs": {
+      "1": "ORIGINAL_A",
+      "2": "INVALID_COMPILER"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed"
+    },
+    "expected": [
+      "ORIGINAL_A",
+      "INVALID_COMPILER"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "reordered-display",
+    "tasks": [
+      {
+        "id": 3,
+        "description": "Public task 3",
+        "hub": "local",
+        "reasoning_type": "formatting",
+        "depends_on": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      }
+    ],
+    "outputs": {
+      "1": "UNNEEDED_RAW_A",
+      "2": "UNNEEDED_RAW_B",
+      "3": "ORDER_INDEPENDENT_FINAL"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed",
+      "3": "completed"
+    },
+    "expected": [
+      "ORDER_INDEPENDENT_FINAL"
+    ],
+    "forbidden": [
+      "UNNEEDED_RAW_A",
+      "UNNEEDED_RAW_B"
+    ]
+  },
+  {
+    "name": "long-independent-output",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      },
+      {
+        "id": 2,
+        "description": "Public task 2",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      }
+    ],
+    "outputs": {
+      "1": "BEGIN_LONG_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_END_LONG",
+      "2": "SHORT_RESULT"
+    },
+    "states": {
+      "1": "completed",
+      "2": "completed"
+    },
+    "expected": [
+      "BEGIN_LONG_",
+      "_END_LONG",
+      "SHORT_RESULT"
+    ],
+    "forbidden": []
+  },
+  {
+    "name": "no-completed-output",
+    "tasks": [
+      {
+        "id": 1,
+        "description": "Public task 1",
+        "hub": "local",
+        "reasoning_type": "general",
+        "depends_on": null
+      }
+    ],
+    "outputs": {
+      "1": "UNEXECUTED_PLACEHOLDER"
+    },
+    "states": {
+      "1": "blocked"
+    },
+    "expected": [
+      "Incomplete response",
+      "No completed task output is available."
+    ],
+    "forbidden": [
+      "UNEXECUTED_PLACEHOLDER"
+    ]
+  }
+]

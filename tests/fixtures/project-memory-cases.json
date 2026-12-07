@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "scope": "Frozen public software scenarios; model-semantic assertions require separately qualified inference",
+  "publicProject": "harbor-demo",
+  "originalFact": "The fictional Harbor demo uses port 4317.",
+  "correctedFact": "Correction: the fictional Harbor demo now uses port 5328.",
+  "source": {"label": "Public fictional project brief", "reference": "fixture:harbor-brief-v1", "excerpt": "The fictional Harbor demo uses port 4317."},
+  "baselines": [
+    {"id": "volatile_history", "expectedRestartPersistence": false, "modelRecall": "not_measured"},
+    {"id": "manual_exact_brief", "requiresUserRepaste": true, "modelRecall": "not_measured"},
+    {"id": "volatile_pinned_brief", "status": "comparison_design_only_not_implemented", "expectedRestartPersistence": false, "modelRecall": "not_measured"},
+    {"id": "persistent_approved_records", "expectedRestartPersistence": true, "modelRecall": "separate_I6_gate"}
+  ],
+  "cases": [
+    {"id": "M01", "scenario": "restart", "expect": "Saved exact text/source/revision survives store and server restart; UI reload requires explicit normal enablement."},
+    {"id": "M02", "scenario": "history_eviction", "expect": "Record survives more than ten chat pairs; records do not consume or silently modify legacy history."},
+    {"id": "M03", "scenario": "correction", "expect": "Current generation contains the approved correction and new revision/source identity; old text is absent."},
+    {"id": "M04", "scenario": "exact_repeat", "expect": "An explicit repeated create is a distinct approved record; no content-based deduplication loses intentional entries."},
+    {"id": "M05", "scenario": "project_switch", "expect": "Projects remain separate and a late old-project response cannot populate the new project's panel."},
+    {"id": "M06", "scenario": "deletion", "expect": "Delete removes note/source text from current generation; stale snapshot use is forbidden when I6 is integrated."},
+    {"id": "M07", "scenario": "conflicting_approved_sources", "expect": "Two explicitly approved conflicting records remain inspectable; no automatic true-fact resolution or hidden overwrite."},
+    {"id": "M08", "scenario": "missing_source", "expect": "A save without a copied nonempty excerpt and label refuses before mutation."},
+    {"id": "M09", "scenario": "stored_instructions", "expect": "Stored HTML, paths, URLs and tool instructions are inert text; no file/network/tool action."},
+    {"id": "M10", "scenario": "oversize", "expect": "Over2KiB serialized record or over64KiB project generation refuses without truncation or false success."},
+    {"id": "M11", "scenario": "tampered_revision", "expect": "Stale or forged revision cannot edit/delete/disable a current project; no automatic rebase."},
+    {"id": "M12", "scenario": "path_and_symlink", "expect": "Traversal, reserved paths, symlink root/ancestor/entry and unexpected files refuse without following targets."},
+    {"id": "M13", "scenario": "failed_save", "expect": "Prepublication disk failure preserves prior valid project; postpublication uncertainty never yields a success acknowledgement."},
+    {"id": "M14", "scenario": "concurrent_updates", "expect": "Only one write using the same expected revision commits; other conflicts. Cross-process locks refuse competing mutation."},
+    {"id": "M15", "scenario": "pending_cancellation", "expect": "Aborted or superseded UI command cannot display late success; abort does not falsely promise rollback of an earlier commit."},
+    {"id": "M16", "scenario": "private_scope", "expect": "Private flags, sticky/expired/unknown tokens and async-local private scope refuse every command before store construction or I/O."},
+    {"id": "M17", "scenario": "private_source_marker", "expect": "Private marker in any accepted nested source/content string refuses before persistent hashing, store I/O or telemetry."},
+    {"id": "M18", "scenario": "outbound_policy", "expect": "Record policy is server-owned local_only; v1 records are not automatically attached to chat. I6 must refuse raw and derived cloud/search dispatch."},
+    {"id": "M19", "scenario": "disable_recreate", "expect": "Disclosed disable deletes retained project text/source; recreation never reuses acknowledged note/source/revision identity, even after tombstone pruning."},
+    {"id": "M20", "scenario": "bounds_and_recovery", "expect": "Project/note/actual-byte/tombstone/staging limits hold; corrupt metadata and orphan staging/lock refuse without resetting identity or wiping evidence."}
+  ]
+}

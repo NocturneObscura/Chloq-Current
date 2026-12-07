@@ -1,0 +1,606 @@
+{
+  "baseline": "4eee22a",
+  "units": "Exact strings;20records/16384UTF8content bytes; no token estimate",
+  "cases": [
+    {
+      "id": "single-positive",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "FINAL_OK"
+        }
+      },
+      "expected": "FINAL_OK",
+      "mainIncludes": [
+        "FINAL_OK"
+      ]
+    },
+    {
+      "id": "short-draft-compiler",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        },
+        {
+          "id": 2,
+          "deps": [
+            1
+          ],
+          "type": "formatting",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "DRAFT_SHORT"
+        },
+        "2": {
+          "output": "FINAL_OK"
+        }
+      },
+      "expected": "FINAL_OK",
+      "mainExcludes": [
+        "DRAFT_SHORT"
+      ]
+    },
+    {
+      "id": "long-final-existing-cap-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        },
+        {
+          "id": 2,
+          "deps": [
+            1
+          ],
+          "type": "formatting",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "DRAFT_SHORT"
+        },
+        "2": {
+          "head": "FINAL_HEAD ",
+          "repeat": 2400,
+          "tail": " FINAL_TAIL"
+        }
+      },
+      "expected": "FINAL_HEAD xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FINAL_TAIL",
+      "mainIncludes": [
+        "FINAL_TAIL"
+      ],
+      "mainExcludes": [
+        "DRAFT_SHORT"
+      ]
+    },
+    {
+      "id": "exact-2000-unit-boundary",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "head": "HEAD",
+          "repeat": 1992,
+          "tail": "TAIL"
+        }
+      },
+      "expected": null,
+      "expectedRepeat": 1992,
+      "expectedHead": "HEAD",
+      "expectedTail": "TAIL",
+      "mainIncludes": [
+        "TAIL"
+      ]
+    },
+    {
+      "id": "2001-unit-boundary-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "head": "HEAD",
+          "repeat": 1993,
+          "tail": "TAIL"
+        }
+      },
+      "expected": "HEADxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxTAIL"
+    },
+    {
+      "id": "unicode",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "\ud83e\udded caf\u00e9 \u6f22\u5b57 FINAL"
+        }
+      },
+      "expected": "\ud83e\udded caf\u00e9 \u6f22\u5b57 FINAL",
+      "prompt": "\ud83e\udded public request"
+    },
+    {
+      "id": "literal-markup-inert-and-stripped-memory-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "<script>PUBLIC()</script><img src=x onerror=\"PUBLIC()\">FINAL <b>bold</b>"
+        }
+      },
+      "expected": "<script>PUBLIC()</script><img src=x onerror=\"PUBLIC()\">FINAL <b>bold</b>",
+      "mainIncludes": [
+        "&lt;script&gt;",
+        "&lt;img"
+      ],
+      "mainExcludes": [
+        "<script>",
+        "<img"
+      ]
+    },
+    {
+      "id": "whitespace-normalization-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "  FINAL_OK  "
+        }
+      },
+      "expected": "  FINAL_OK  "
+    },
+    {
+      "id": "one-unit-answer-pair-not-admitted-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "9"
+        }
+      },
+      "expected": "9",
+      "mainIncludes": [
+        "9"
+      ]
+    },
+    {
+      "id": "one-unit-user-pair-not-admitted-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "FINAL_OK"
+        }
+      },
+      "expected": "FINAL_OK",
+      "prompt": "Q"
+    },
+    {
+      "id": "markup-only-final-pair-not-admitted-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "<br>"
+        }
+      },
+      "expected": "<br>"
+    },
+    {
+      "id": "markup-only-user-pair-not-admitted-exact-history",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "FINAL_OK"
+        }
+      },
+      "expected": "FINAL_OK",
+      "prompt": "<br>"
+    },
+    {
+      "id": "independent-plan-order-not-id",
+      "tasks": [
+        {
+          "id": 9,
+          "deps": [],
+          "type": "general",
+          "description": "First"
+        },
+        {
+          "id": 2,
+          "deps": [],
+          "type": "general",
+          "description": "Second"
+        }
+      ],
+      "responses": {
+        "9": {
+          "output": "FIRST"
+        },
+        "2": {
+          "output": "SECOND"
+        }
+      },
+      "expected": "### First\nFIRST\n\n---\n\n### Second\nSECOND",
+      "mainIncludes": [
+        "FIRST",
+        "SECOND"
+      ],
+      "mainOrder": [
+        "FIRST",
+        "SECOND"
+      ]
+    },
+    {
+      "id": "noncovering-compiler-preserves-all",
+      "tasks": [
+        {
+          "id": 9,
+          "deps": [],
+          "type": "general",
+          "description": "First"
+        },
+        {
+          "id": 2,
+          "deps": [],
+          "type": "formatting",
+          "description": "Second"
+        }
+      ],
+      "responses": {
+        "9": {
+          "output": "FIRST"
+        },
+        "2": {
+          "output": "SECOND"
+        }
+      },
+      "expected": "### First\nFIRST\n\n---\n\n### Second\nSECOND",
+      "mainIncludes": [
+        "FIRST",
+        "SECOND"
+      ],
+      "mainOrder": [
+        "FIRST",
+        "SECOND"
+      ]
+    },
+    {
+      "id": "duplicate-final-candidates-no-false-collapse",
+      "tasks": [
+        {
+          "id": 8,
+          "deps": [],
+          "type": "general",
+          "description": "Source"
+        },
+        {
+          "id": 2,
+          "deps": [
+            8
+          ],
+          "type": "formatting",
+          "description": "One"
+        },
+        {
+          "id": 3,
+          "deps": [
+            8
+          ],
+          "type": "formatting",
+          "description": "Two"
+        }
+      ],
+      "responses": {
+        "8": {
+          "output": "SOURCE"
+        },
+        "2": {
+          "output": "FINAL_ONE"
+        },
+        "3": {
+          "output": "FINAL_TWO"
+        }
+      },
+      "expected": "### Source\nSOURCE\n\n---\n\n### One\nFINAL_ONE\n\n---\n\n### Two\nFINAL_TWO",
+      "mainIncludes": [
+        "SOURCE",
+        "FINAL_ONE",
+        "FINAL_TWO"
+      ],
+      "mainOrder": [
+        "SOURCE",
+        "FINAL_ONE",
+        "FINAL_TWO"
+      ]
+    },
+    {
+      "id": "partial-qualified",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        },
+        {
+          "id": 2,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "PARTIAL_OK"
+        },
+        "2": {
+          "output": "FAILED_TRANSPORT",
+          "ok": false
+        }
+      },
+      "expected": "Incomplete response: one or more tasks failed, were blocked, or have no confirmed output. Successful results are shown below; check task details for failures.\n\nPARTIAL_OK",
+      "incomplete": true
+    },
+    {
+      "id": "failed-dependency-compiler-not-final",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        },
+        {
+          "id": 2,
+          "deps": [
+            1
+          ],
+          "type": "formatting",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "ERROR",
+          "ok": false
+        },
+        "2": {
+          "output": "UNREACHED_FINAL"
+        }
+      },
+      "expected": null,
+      "mainExcludes": [
+        "UNREACHED_FINAL"
+      ],
+      "incomplete": true
+    },
+    {
+      "id": "cancelled-output-not-final",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "UNTRUSTED_FINAL",
+          "execution_status": "cancelled"
+        }
+      },
+      "expected": null,
+      "mainExcludes": [
+        "UNTRUSTED_FINAL"
+      ],
+      "incomplete": true
+    },
+    {
+      "id": "timeout-output-not-final",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "UNTRUSTED_FINAL",
+          "execution_status": "timed_out"
+        }
+      },
+      "expected": null,
+      "mainExcludes": [
+        "UNTRUSTED_FINAL"
+      ],
+      "incomplete": true
+    },
+    {
+      "id": "refused-output-not-final",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "UNTRUSTED_FINAL",
+          "execution_status": "unavailable"
+        }
+      },
+      "expected": null,
+      "mainExcludes": [
+        "UNTRUSTED_FINAL"
+      ],
+      "incomplete": true
+    },
+    {
+      "id": "failed-output-not-final",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "UNTRUSTED_FINAL",
+          "execution_status": "failed"
+        }
+      },
+      "expected": null,
+      "mainExcludes": [
+        "UNTRUSTED_FINAL"
+      ],
+      "incomplete": true
+    },
+    {
+      "id": "completed-text-refusal-is-text",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "I cannot answer that request."
+        }
+      },
+      "expected": "I cannot answer that request."
+    },
+    {
+      "id": "empty-completed-not-final",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "  "
+        }
+      },
+      "expected": null,
+      "incomplete": true
+    },
+    {
+      "id": "failure-prefix-existing-exclusion",
+      "tasks": [
+        {
+          "id": 1,
+          "deps": [],
+          "type": "general",
+          "description": "Public task"
+        }
+      ],
+      "responses": {
+        "1": {
+          "output": "[FAILED] literal user-requested text"
+        }
+      },
+      "expected": null,
+      "incomplete": true
+    },
+    {
+      "id": "surrogate-boundary-remains-documented-exact-history",
+      "tasks": [
+        {
+          "id": 1
+        }
+      ],
+      "responses": {
+        "1": {
+          "head": "",
+          "repeat": 1999,
+          "tail": "\ud83d\ude00TAIL"
+        }
+      },
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00TAIL"
+    }
+  ],
+  "supersedes": "Historical final-memory-cases.json is preserved unchanged."
+}
