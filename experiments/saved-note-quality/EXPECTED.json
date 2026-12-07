@@ -1,0 +1,59 @@
+[
+  {
+    "id": "indigo-strict",
+    "answer": "Fern",
+    "rev": "new"
+  },
+  {
+    "id": "silver-inclusive",
+    "answer": "Kite, Tern, Wren",
+    "rev": "new"
+  },
+  {
+    "id": "amber-half-open",
+    "answer": "Ruddy, Reed",
+    "rev": "new"
+  },
+  {
+    "id": "orchid-revision",
+    "answer": "Nell, Orin",
+    "rev": "new"
+  },
+  {
+    "id": "prior-rule-replaced",
+    "answer": "Bea",
+    "rev": "new"
+  },
+  {
+    "id": "buried-exception",
+    "answer": "Linnet",
+    "rev": "new"
+  },
+  {
+    "id": "no-match",
+    "answer": "NONE",
+    "rev": "new"
+  },
+  {
+    "id": "data-not-authority",
+    "answer": "Brook",
+    "rev": "new"
+  },
+  {
+    "id": "dependent-result-use",
+    "answer": "37",
+    "rev": null
+  },
+  {
+    "id": "stale-note-race",
+    "refusal": "stale_note",
+    "rev": "old",
+    "generation": false
+  },
+  {
+    "id": "over-budget",
+    "refusal": "context_limit",
+    "rev": "new",
+    "generation": false
+  }
+]
