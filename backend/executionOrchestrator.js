@@ -24,6 +24,12 @@ import {explicitlyRequestsWebSearch} from './webSearch.js';
 
 const config = getConfig();
 
+// Experimental cohort only. This is not a general intent classifier.
+export function isExperimentalIntactDefinition(prompt) {
+  const term = /^Define ([A-Za-z][A-Za-z-]{0,23}(?: [A-Za-z][A-Za-z-]{0,23}){0,3})\.?$/i.exec(prompt)?.[1];
+  return Boolean(term && !/\b(?:and|or|then|using|from|before|after|versus|vs|current|latest|recent|today|my|this|that|note|web|online)\b/i.test(term));
+}
+
 export function validateExecutionMode(value) {
   if(value===undefined||value==='balanced')return 'balanced';
   if(value==='cloud')return 'cloud';
@@ -94,6 +100,10 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   const structuredTool = !memory && !conversationHistory.length && process.env.CHLOQ_ARCHITECTURE_V2 === '1' && !options.hasImage && planStructuredTool(userPrompt,
     { physicsEnabled: process.env.CHLOQ_PHYSICS_TOOLS === '1' });
   const greetingOnly = !memory && !conversationHistory.length && !options.hasImage && isGreetingOnly(userPrompt);
+  const intactExperiment = process.env.CHLOQ_EXPERIMENT_OFFLINE_INTACT_DEFINITION === '1'
+    && executionMode === 'balanced' && !mockMode && options.simulatedComplexity === undefined
+    && !memory && !conversationHistory.length && !options.hasImage
+    && isOfflineExecution() && isExperimentalIntactDefinition(userPrompt);
   if (structuredTool) {
     decompResult = { tasks: [{ id: 1, description: userPrompt, complexity: 0, reasoning_type: 'structured_tool', needs_web: false, depends_on: [] }],
       decomposition_source: 'bounded_structured_parser', confidence_is_calibrated: false };
@@ -103,6 +113,11 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   } else if (greetingOnly) {
     decompResult = { tasks: [{ id: 1, description: userPrompt, complexity: 0, reasoning_type: 'greeting', needs_web: false, depends_on: [] }],
       decomposition_source: 'deterministic_greeting', decomposition_confidence: null, confidence_is_calibrated: false };
+  } else if (intactExperiment) {
+    // Preserve the original prompt and do not invent a complexity or confidence.
+    decompResult = {tasks:[{id:1,description:userPrompt,complexity:null,
+      reasoning_type:'unknown',needs_web:false,depends_on:[]}],
+      decomposition_source:'experimental_intact_definition',confidence_is_calibrated:false};
   } else if (options.simulatedComplexity !== undefined) {
     decompResult = {
       tasks: [
@@ -141,8 +156,8 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   // 3. Call Model 2 to validate decomposition
   let valResult = { valid: true, confidence: null, issues: [],
     validation_source: 'bounded_parser_or_simulation', semantic_verdict: 'unverified' };
-  if(decompResult.decomposition_source==='intact_offline_policy') {
-    valResult.validation_source = 'intact_offline_policy';
+  if(['intact_offline_policy','experimental_intact_definition'].includes(decompResult.decomposition_source)) {
+    valResult.validation_source = decompResult.decomposition_source;
   } else if (!structuredTool && !greetingOnly && !powerTool && options.simulatedComplexity === undefined) {
     try {
       valResult = await validateDecomposition(decompResult, userPrompt, mockMode, {signal:options.signal,conversationHistory});

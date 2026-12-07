@@ -1294,3 +1294,8 @@ threshold still refuse task rewriting. Unknown model capability, outbound
 permissions, private execution, hardware admission and owned-process cleanup
 remain independent gates. Diagnostic b12342 model runs do not promote a held
 production runtime or establish Windows or physical-laptop acceptance.
+
+Experimental branch only: `CHLOQ_EXPERIMENT_OFFLINE_INTACT_DEFINITION=1` bypasses
+planner and validator for an explicit, tightly scoped first-turn Local Only
+definition. The original prompt is preserved and semantic validity remains
+unverified. Hardware admission and outbound permission checks are unchanged.
