@@ -597,9 +597,17 @@ function updateMetricsUI(metrics) {
   }
 
   const availableRam = metrics.ram_available_mb ?? metrics.ram_free_mb;
-  const ramPressure = Number.isFinite(metrics.ram_used_percent) ? metrics.ram_used_percent : Math.round((1 - availableRam / metrics.ram_total_mb) * 100);
+  const totalRam = metrics.ram_total_mb;
+  const knownRam = sources.memory?.status !== 'unavailable' &&
+    Number.isFinite(totalRam) && totalRam > 0 && Number.isFinite(availableRam) &&
+    availableRam >= 0 && availableRam <= totalRam;
+  const reportedPressure = metrics.ram_used_percent;
+  const ramPressure = knownRam
+    ? (Number.isFinite(reportedPressure) && reportedPressure >= 0 && reportedPressure <= 100
+      ? reportedPressure : Math.round((1 - availableRam / totalRam) * 100))
+    : null;
   ramVal.textContent = show(ramPressure, '%');
-  ramBar.style.width = `${ramPressure}%`;
+  ramBar.style.width = `${ramPressure ?? 0}%`;
   ramSubtext.textContent = `Available: ${show(availableRam, ' MB')} / ${show(metrics.ram_total_mb, ' MB')}`;
   sourceLabel(ramSource, sources.memory);
 
