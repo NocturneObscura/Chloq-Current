@@ -10,3 +10,5 @@ exit on retained handles rather than signalling discovered process IDs.
 This is not a production adapter, executable packaging, or support for Windows
 inference. Even a pass does not prove supervisor-parent death, startup timeout
 integration, Windows resume accounting, or physical hardware qualification.
+
+[Ownership review and next Windows test](OWNERSHIP_REVIEW.md)
