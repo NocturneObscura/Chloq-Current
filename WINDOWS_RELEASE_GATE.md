@@ -60,3 +60,16 @@ does not remove them from Git history. Remaining work: manually examine
 flagged context and metadata, scan the remaining blob contents, and verify the
 provenance and redistribution terms for anything actually shipped. These
 preliminary checks do not clear a public visibility change.
+
+The next pass scanned all 579 readable unique blobs across the three branches
+and 16 reachable commits, with no tags, at main `62a578e`, offline experiment
+`3af148d`, and saved-note experiment `850b17c`. No standard token, private-key
+header, or private share-link pattern matched. This is a pattern scan, not a
+guarantee that no sensitive material exists. It found machine-local paths in
+historical docs, scripts, and test fixtures. Commit author/committer metadata
+also includes personal email addresses. Do not change visibility until that
+metadata and the historical material are cleared for public viewing. Editing
+only the latest files does not change earlier commits. The npm runtime
+dependency list was empty at this snapshot, but distribution rights and notices
+for the Node runtime, llama.cpp, model files, and any executable payload remain
+separate unverified release checks.

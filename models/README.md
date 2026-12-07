@@ -1,29 +1,28 @@
 # CHLOQ local model tiers
 
-These models are downloaded as resumable GGUF files by
-`scripts/download_models.sh`. They must be loaded sequentially on the target
-7 GiB laptop; CHLOQ must never assume all tiers can remain resident together.
+The [model registry](../backend/models.json) pins model IDs, files and SHA-256
+checksums. This repository ships source, not model weights. Download only the
+profile you intend to test, after reviewing the model terms. The default Bash
+download profile is `base`, not a recommendation for every device.
 
-| Tier | Model | Quantization | Intended role |
+| Tier | Model | Quantization | Download profile |
 | --- | --- | --- | --- |
-| 3B | SmolLM3-3B | Q4_K_M | decomposition, summarization, ordinary chat |
-| 7B | Qwen2.5-7B-Instruct | Q4_K_M | coding and medium reasoning |
-| 9B | Gemma-2-9B-it | IQ3_M | difficult local escalation only |
+| 1B | Llama-3.2-1B-Instruct | Q4_K_M | `micro` |
+| 3B | SmolLM3-3B | Q4_K_M | `base` |
+| 4B | Qwen3-4B | Q4_K_M | `middle` |
+| 7B | Qwen2.5-7B-Instruct (two shards) | Q4_K_M | `base` |
+| 8B | Ministral-3-8B-Reasoning-2512 | Q4_K_M | `middle` |
+| 9B | Gemma-2-9B-it | IQ3_M | `base` |
 
-The 9B quantization is deliberately more aggressive. On this machine, quality
-must be evaluated against latency, swapping, and OS responsiveness before it is
-allowed in automatic routing.
+The Linux download script accepts `micro`, `base`, `middle` or `all`. It
+resumes partial files with a `.part` suffix and checks the pinned checksum
+before promoting a download. For example, `npm run models:download -- micro`
+fetches the 1B model only. To verify that installed tier, run
+`node scripts/verify_models.mjs --tier 1B`. Use an absolute
+`CHLOQ_MODEL_DIR` to keep downloaded files outside the checkout.
 
-Partial downloads end in `.part`. Re-running the script resumes them.
-
-Once a tier is ready, start its local OpenAI-compatible llama.cpp server with
-one of:
-
-```bash
-npm run model:serve:3b
-npm run model:serve:7b
-npm run model:serve:9b
-```
-
-Starting a different tier stops only the prior CHLOQ-owned llama server. It
-does not kill unrelated model processes.
+This list does not establish that a tier fits a device, can run under current
+load, or provides acceptable speed and answer quality. Those are separate
+checks. CHLOQ manages one resident local model at a time. Read
+[Local Preview](../docs/LOCAL_PREVIEW.md) for the native-runtime requirements
+and the platform limits before trying to load one.
