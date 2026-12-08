@@ -6,14 +6,18 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 function checkLabels(phase, reason) {
-  assert.ok(['suspended','running'].includes(phase) && ['stop','eof'].includes(reason));
+  assert.ok((['suspended','running'].includes(phase) && ['stop','eof'].includes(reason)) ||
+    (phase==='pre-ready' && reason==='eof'));
 }
 
 export function createReceipt(phase, reason) {
   checkLabels(phase, reason);
+  const preReady=phase==='pre-ready';
+  const first=preReady?'pre-ready-barrier':'ready';
   const lines=[
-    JSON.stringify({event:'ready',phase,active:phase==='suspended'?1:2}),
-    JSON.stringify({event:'clean',phase,reason,active:0,canary:true}),
+    JSON.stringify({event:first,phase,active:phase==='running'?2:1}),
+    JSON.stringify({event:'clean',phase,reason,active:0,canary:true,
+      ...(preReady?{originalSignaled:true}:{})}),
   ];
   let step=0, failed=false;
   return {
@@ -22,7 +26,7 @@ export function createReceipt(phase, reason) {
         failed=true;
         throw Error('INVALID_PROBE_RECEIPT');
       }
-      return ['ready','clean'][step++];
+      return [preReady?'barrier':'ready','clean'][step++];
     },
     finish:()=>step===lines.length&&!failed
   };
@@ -85,7 +89,7 @@ async function trial(phase,reason) {
       assert.ok(lines.length>=seen,'receipt regressed');
       for(const record of lines.slice(seen)) {
         const event=receipt.accept(record.replace(/\r$/,''));
-        if(event==='ready') {
+        if(event==='ready'||event==='barrier') {
           assert.equal(issued,false);
           issued=true;
           if(reason==='stop')child.stdin.end('S');
@@ -104,7 +108,7 @@ async function trial(phase,reason) {
       if(exited&&reason==='stop'&&exited.code!==0)throw Error('CONTROLLER_STOP_FAILED');
       await delay(10);
     }
-    throw Error(`LIFETIME_TRIAL_TIMEOUT phase=${phase} reason=${reason} ready=${issued} exited=${exited!==null} clean=${clean}`);
+    throw Error(`LIFETIME_TRIAL_TIMEOUT phase=${phase} reason=${reason} barrierObserved=${issued} exited=${exited!==null} clean=${clean}`);
   } finally {
     if(child&&child.exitCode===null&&child.signalCode===null)child.kill();
     child?.stdin.destroy();
@@ -117,7 +121,7 @@ async function main(args) {
   assert.equal(process.platform,'win32','real Windows runner required');
   if(args[0]==='--controller'&&args.length===3){controller(args[1],args[2]);return;}
   assert.equal(args.length,0,'unexpected arguments');
-  for(const [phase,reason] of [['running','stop'],['suspended','eof'],['running','eof'],['running','stop']])
+  for(const [phase,reason] of [['running','stop'],['pre-ready','eof'],['suspended','eof'],['running','eof'],['running','stop']])
     console.log(JSON.stringify(await trial(phase,reason)));
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===entry)await main(process.argv.slice(2));

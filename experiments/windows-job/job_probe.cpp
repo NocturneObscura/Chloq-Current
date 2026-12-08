@@ -120,7 +120,8 @@ const char* await_lifetime_command(HANDLE lifetime) {
 
 const char* check_case(HANDLE unrelated, bool resume, unsigned ordinal,
                 HANDLE report = nullptr, const std::wstring& provided_event = L"",
-                HANDLE lifetime = nullptr) {
+                HANDLE lifetime = nullptr, bool pre_ready = false) {
+  require(!pre_ready || (lifetime && !resume), "pre-ready applies only to suspended lifetime probe");
   require(!(report && lifetime), "only one diagnostic protocol");
   Handle job(CreateJobObjectW(nullptr, nullptr));
   require(job.ptr != nullptr, "create job");
@@ -164,11 +165,15 @@ const char* check_case(HANDLE unrelated, bool resume, unsigned ordinal,
     require(WaitForSingleObject(process.ptr, 0) == WAIT_TIMEOUT &&
             (!grandchild.ptr || WaitForSingleObject(grandchild.ptr, 0) == WAIT_TIMEOUT) &&
             active_processes(job.ptr) == expected, "job processes must be live at ready");
-    const auto phase = resume ? "running" : "suspended";
-    std::cout << "{\"event\":\"ready\",\"phase\":\"" << phase << "\",\"active\":"
+    const auto phase = pre_ready ? "pre-ready" : (resume ? "running" : "suspended");
+    // At this barrier the exact owned child exists and remains suspended.
+    // This mode never emits a READY record, even if controller EOF is delayed.
+    const auto event = pre_ready ? "pre-ready-barrier" : "ready";
+    std::cout << "{\"event\":\"" << event << "\",\"phase\":\"" << phase << "\",\"active\":"
               << expected << "}\n" << std::flush;
-    require(static_cast<bool>(std::cout), "deliver ready receipt");
+    require(static_cast<bool>(std::cout), "deliver lifetime receipt");
     const char* reason = await_lifetime_command(lifetime);
+    require(!pre_ready || std::string(reason) == "eof", "pre-ready trial requires controller EOF");
     require(TerminateJobObject(job.ptr, 0xC10B) != 0, "terminate exact owned job");
     const ULONGLONG start = GetTickCount64();
     for (;;) {
@@ -307,7 +312,8 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (argc == 3 && std::wstring(argv[1]) == L"--node-lifetime") {
       const std::wstring mode = argv[2];
-      require(mode == L"suspended" || mode == L"running", "invalid lifetime phase");
+      const bool pre_ready = mode == L"pre-ready";
+      require(pre_ready || mode == L"suspended" || mode == L"running", "invalid lifetime phase");
       const HANDLE lifetime = GetStdHandle(STD_INPUT_HANDLE);
       require(lifetime && lifetime != INVALID_HANDLE_VALUE && GetFileType(lifetime) == FILE_TYPE_PIPE &&
               SetHandleInformation(lifetime, HANDLE_FLAG_INHERIT, 0),
@@ -317,7 +323,7 @@ int wmain(int argc, wchar_t** argv) {
       const bool resume = mode == L"running";
       const char* reason = nullptr;
       try {
-        reason = check_case(canary.ptr, resume, 1, nullptr, L"", lifetime);
+        reason = check_case(canary.ptr, resume, 1, nullptr, L"", lifetime, pre_ready);
       } catch (...) {
         TerminateProcess(canary.ptr, 90);
         WaitForSingleObject(canary.ptr, 5000);
@@ -325,8 +331,10 @@ int wmain(int argc, wchar_t** argv) {
       }
       require(TerminateProcess(canary.ptr, 0) &&
               WaitForSingleObject(canary.ptr, 5000) == WAIT_OBJECT_0, "clean up exact canary");
-      std::cout << "{\"event\":\"clean\",\"phase\":\"" << (resume ? "running" : "suspended")
-                << "\",\"reason\":\"" << reason << "\",\"active\":0,\"canary\":true}\n" << std::flush;
+      std::cout << "{\"event\":\"clean\",\"phase\":\"" << (pre_ready ? "pre-ready" : (resume ? "running" : "suspended"))
+                << "\",\"reason\":\"" << reason << "\",\"active\":0,\"canary\":true";
+      if (pre_ready) std::cout << ",\"originalSignaled\":true";
+      std::cout << "}\n" << std::flush;
       require(static_cast<bool>(std::cout), "deliver clean receipt");
       return 0;
     }

@@ -31,3 +31,23 @@ test('missing, truncated, duplicate and out-of-order receipts refuse',()=>{
     assert.equal(result.finish(),false);
   }
 });
+
+const barrier = '{"event":"pre-ready-barrier","phase":"pre-ready","active":1}';
+const preClean = '{"event":"clean","phase":"pre-ready","reason":"eof","active":0,"canary":true,"originalSignaled":true}';
+
+test('pre-ready controller death needs the owned suspension barrier and exact cleanup', () => {
+  const result = createReceipt('pre-ready', 'eof');
+  assert.equal(result.accept(barrier), 'barrier');
+  assert.equal(result.finish(), false);
+  assert.equal(result.accept(preClean), 'clean');
+  assert.equal(result.finish(), true);
+});
+
+test('pre-ready trial rejects a READY line, no barrier, stop, or missing exact original exit', () => {
+  assert.throws(() => createReceipt('pre-ready', 'stop'));
+  for (const lines of [[ready], [preClean], [barrier, ready], [barrier, preClean.replace('"originalSignaled":true', '"originalSignaled":false')]]) {
+    const result = createReceipt('pre-ready', 'eof');
+    assert.throws(() => lines.forEach(line => result.accept(line)), /INVALID_PROBE_RECEIPT/);
+    assert.equal(result.finish(), false);
+  }
+});
