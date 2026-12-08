@@ -121,6 +121,70 @@ function Test-PortOpen([int] $Port) {
     } finally { $pending.AsyncWaitHandle.Close() }
   } finally { $tcp.Close() }
 }
+function Convert-NetstatListeners([string] $Lines) {
+  # "-ano" enumerates IPv4 and IPv6. "-n" prevents name resolution.
+  # Recognize the stock English LISTENING label. Unknown labels fail closed.
+  foreach ($line in ($Lines -split '\r?\n')) {
+    if ($line -notmatch '^\s*TCP\s+(\S+)\s+\S+\s+LISTENING\s+(\d+)\s*$') { continue }
+    $endpoint=$Matches[1]
+    $ownerId=0
+    if (-not [int]::TryParse($Matches[2],[ref]$ownerId)) { continue }
+    if ($endpoint -notmatch '^(.*):(\d{1,5})$') { continue }
+    $listenAddress=$Matches[1]
+    $listenPort=[int]$Matches[2]
+    if ($listenPort -lt 1 -or $listenPort -gt 65535) { continue }
+    [pscustomobject]@{ LocalAddress=$listenAddress; LocalPort=$listenPort; OwningProcess=$ownerId }
+  }
+}
+
+function Read-NetstatListeners {
+  $tool=Join-Path ([Environment]::SystemDirectory) 'netstat.exe'
+  $config=[Diagnostics.ProcessStartInfo]::new()
+  $config.FileName=$tool
+  $config.Arguments='-ano'
+  $config.UseShellExecute=$false
+  $config.CreateNoWindow=$true
+  $config.RedirectStandardOutput=$true
+  $config.RedirectStandardError=$true
+  $process=[Diagnostics.Process]::Start($config)
+  try {
+    $lines=$process.StandardOutput.ReadToEndAsync()
+    $errors=$process.StandardError.ReadToEndAsync()
+    if (-not $process.WaitForExit(1500) -or -not $lines.Wait(200) -or -not $errors.Wait(200) -or
+        $process.ExitCode -ne 0 -or $errors.Result.Length -ne 0 -or $lines.Result.Length -gt 1048576) {
+      throw 'TCP table unavailable'
+    }
+    Convert-NetstatListeners $lines.Result
+  } finally {
+    if (-not $process.HasExited) { $process.Kill(); $null=$process.WaitForExit(500) }
+    $process.Dispose()
+  }
+}
+
+function Assert-OwnedLoopbackListener([Diagnostics.Process] $Child,[int] $Port) {
+  if ($Port -lt 1 -or $Port -gt 65535) { throw 'Invalid reported TCP port' }
+  $clock=[Diagnostics.Stopwatch]::StartNew()
+  $foreignSeen=$false
+  $tableSeen=$false
+  while ($clock.ElapsedMilliseconds -lt 5000) {
+    if ($Child.HasExited) { break }
+    try {
+      $all=@(Read-NetstatListeners)
+      $tableSeen=$true
+      $exactOwner=@($all | Where-Object {$_.OwningProcess -eq $Child.Id})
+      $portRows=@($all | Where-Object {$_.LocalPort -eq $Port})
+      $other=@($portRows | Where-Object {$_.OwningProcess -ne $Child.Id})
+      if ($other.Count -gt 0) { $foreignSeen=$true }
+      if ($exactOwner.Count -eq 1 -and $exactOwner[0].LocalAddress -ceq '127.0.0.1' -and
+          $exactOwner[0].LocalPort -eq $Port -and $portRows.Count -eq 1 -and -not $foreignSeen -and
+          -not $Child.HasExited) { return }
+    } catch { }
+    Start-Sleep -Milliseconds 100
+  }
+  throw ("No proof of sole exact loopback listener; childExited={0}; portSeenUnderDifferentPid={1}; tableRead={2}" -f
+     $Child.HasExited,$foreignSeen,$tableSeen)
+}
+
 Assert-Digest
 foreach ($check in @($profilePath,(Join-Path $profilePath 'AppData'),$parent)) { Assert-PrivateDirectory $check }
 $initial=@(Get-Stages)
@@ -160,10 +224,7 @@ try {
     throw 'Expected one exact stage'
   }
   Assert-PrivateDirectory $newStages[0]
-  $listeners=@(Get-NetTCPConnection -OwningProcess $child.Id -State Listen)
-  if ($listeners.Count -ne 1 -or $listeners[0].LocalAddress -cne '127.0.0.1' -or $listeners[0].LocalPort -ne $port) {
-    throw 'Unexpected listening socket for the exact child'
-  }
+  Assert-OwnedLoopbackListener $child $port
   $ui=Invoke-Loopback $port '/' ''
   if ($ui.Status -ne 200 -or (Get-Text $ui) -cnotmatch 'CHLOQ') { throw 'UI not served' }
   $asset=Invoke-Loopback $port '/app.js' ''
