@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {lstatSync} from 'node:fs';
+import {closeSync,lstatSync,mkdtempSync,openSync,readFileSync,rmSync} from 'node:fs';
+import {setTimeout as delay} from 'node:timers/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -33,7 +34,7 @@ function controller(phase, reason) {
   assert.ok(path.isAbsolute(process.env.RUNNER_TEMP??''),'missing runner temp');
   const fixture=path.join(process.env.RUNNER_TEMP,'chloq-job-probe.exe');
   assert.ok(lstatSync(fixture).isFile(),'missing regular inert process fixture');
-  // The observer owns the receipt reader. Only this Node controller holds the
+  // The observer owns the receipt file. Only this Node controller holds the
   // helper's lifetime writer; the published C++ fixture must not leak it.
   const helper=spawn(fixture,['--node-lifetime',phase],{
     stdio:['pipe','inherit','inherit'],windowsHide:true,
@@ -58,55 +59,58 @@ async function trial(phase,reason) {
   const receipt=createReceipt(phase,reason);
   const env=Object.fromEntries(['PATH','SystemRoot','WINDIR','TEMP','TMP','RUNNER_TEMP']
     .filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
-  const child=spawn(process.execPath,[entry,'--controller',phase,reason],{
-    stdio:['pipe','pipe','inherit'],windowsHide:true,env,
-  });
-  return new Promise((resolve,reject)=>{
-    let issued=false, pending='', total=0, exited=null, settled=false;
-    function fail(error) {
-      if(settled)return;
-      settled=true;
-      clearTimeout(timer);
-      if(child.exitCode===null&&child.signalCode===null)child.kill();
-      child.stdin.destroy();
-      reject(error);
-    }
-    const timer=setTimeout(()=>fail(Error('LIFETIME_TRIAL_TIMEOUT')),15000);
-    child.once('error',fail);
-    child.stdin.on('error',e=>{if(reason!=='eof'||!issued)fail(e);});
+  const directory=mkdtempSync(path.join(env.RUNNER_TEMP,'chloq-lifetime-'));
+  const receiptPath=path.join(directory,'receipt.jsonl');
+  const out=openSync(receiptPath,'wx');
+  let child, issued=false, exited=null, processError=null, clean=false, seen=0, finished=false;
+  try {
+    try {
+      // A private per-trial file keeps the receipt channel independent of
+      // Node process exit and of libuv child stdout-pipe close semantics.
+      child=spawn(process.execPath,[entry,'--controller',phase,reason],{
+        stdio:['pipe',out,'inherit'],windowsHide:true,env,
+      });
+    } finally {closeSync(out);}
+    child.once('error',error=>{processError=error;});
+    child.stdin.on('error',error=>{if(reason!=='eof'||!issued)processError=error;});
     child.once('exit',(code,signal)=>{exited={code,signal};});
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data',chunk=>{
-      if(settled)return;
-      try {
-        total+=Buffer.byteLength(chunk);
-        assert.ok(total<=512,'oversized receipt');
-        pending+=chunk;
-        for(let n;(n=pending.indexOf('\n'))!==-1;) {
-          const line=pending.slice(0,n).replace(/\r$/,'');
-          pending=pending.slice(n+1);
-          const event=receipt.accept(line);
-          if(event==='ready') {
-            assert.equal(issued,false);
-            issued=true;
-            if(reason==='stop')child.stdin.end('S');
-            else assert.equal(child.kill(),true,'exact Node controller did not accept termination');
-          }
-        }
-      } catch(error){fail(error);}
-    });
-    child.once('close',()=>{
-      if(settled)return;
-      try {
-        assert.ok(issued&&exited&&pending.length===0&&receipt.finish(),'unknown cleanup');
+    const deadline=performance.now()+15000;
+    while(performance.now()<deadline) {
+      if(processError)throw processError;
+      assert.ok(lstatSync(receiptPath).size<=512,'oversized receipt');
+      const raw=readFileSync(receiptPath,'utf8');
+      assert.ok(Buffer.byteLength(raw)<=512,'oversized receipt');
+      const lines=raw.split('\n');
+      const pending=lines.pop();
+      assert.ok(lines.length>=seen,'receipt regressed');
+      for(const record of lines.slice(seen)) {
+        const event=receipt.accept(record.replace(/\r$/,''));
+        if(event==='ready') {
+          assert.equal(issued,false);
+          issued=true;
+          if(reason==='stop')child.stdin.end('S');
+          else assert.equal(child.kill(),true,'exact Node controller did not accept termination');
+        } else clean=true;
+      }
+      seen=lines.length;
+      if(clean&&exited) {
+        assert.ok(issued&&pending.length===0&&receipt.finish(),'unknown cleanup');
         if(reason==='eof')assert.deepEqual(exited,{code:null,signal:'SIGTERM'});
         else assert.deepEqual(exited,{code:0,signal:null});
-        settled=true;
-        clearTimeout(timer);
-        resolve({phase,reason,processTree:'drained',canary:'alive'});
-      } catch(error){fail(error);}
-    });
-  });
+        finished=true;
+        return {phase,reason,processTree:'drained',canary:'alive'};
+      }
+      if(exited&&!issued)throw Error('CONTROLLER_EXITED_BEFORE_HANDOFF');
+      if(exited&&reason==='stop'&&exited.code!==0)throw Error('CONTROLLER_STOP_FAILED');
+      await delay(10);
+    }
+    throw Error(`LIFETIME_TRIAL_TIMEOUT phase=${phase} reason=${reason} ready=${issued} exited=${exited!==null} clean=${clean}`);
+  } finally {
+    if(child&&child.exitCode===null&&child.signalCode===null)child.kill();
+    child?.stdin.destroy();
+    // On failure retain only the synthetic fixture evidence in runner temp.
+    if(finished)rmSync(directory,{recursive:true,force:true});
+  }
 }
 
 async function main(args) {

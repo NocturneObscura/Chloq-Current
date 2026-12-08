@@ -4,7 +4,7 @@ This intentionally launches **only inert copies of the native fixture**.
 It does not enable CHLOQ model launch, accept arbitrary commands, bind a
 network socket, or change production inference, hardware or privacy policy.
 
-The outer Node harness retains a separate observation pipe. A short-lived
+The outer Node harness owns a separate private per-trial receipt file. A short-lived
 Node controller starts the Win32 helper with a private stdin lifetime pipe.
 Only that controller owns the writer. The helper strongly owns its job,
 checks membership before resume, and retains exact process handles. It
@@ -26,3 +26,10 @@ ref. Linux supports only the receipt-parser tests and cross-compilation.
 Neither proves native ownership. The Windows job verifies this handshake,
 not the app's runtime adapter, Windows authorization, arbitrary native
 startup interruption, thermal telemetry, local model output, or app EXE.
+
+The first native run `47986620602` passed explicit Stop but timed out on
+the first abrupt Node death case, so did not prove the remaining cases.
+The observation channel now uses a unique receipt file instead of waiting
+on the controller's stdout-pipe close. The helper's lifetime pipe, real
+Node termination and strict cleanup assertions are unchanged. A native
+rerun must still prove all four cases; silence is not cleanup.
