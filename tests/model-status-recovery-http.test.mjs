@@ -6,7 +6,7 @@ import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-test('a model disappearing during status polling does not take down the app', {timeout:15000}, async()=>{
+for(const failure of ['EIO','ENOENT'])test('model inventory survives '+failure+' and never returns private paths', {timeout:15000}, async()=>{
   const home=await mkdtemp(path.join(os.tmpdir(),'chloq-model-status-'));
   const registry=JSON.parse(await readFile(new URL('../backend/models.json',import.meta.url),'utf8'));
   const canary='CHLOQ_TEST_PRIVATE_ASSET_LOCATION';
@@ -18,9 +18,12 @@ test('a model disappearing during status polling does not take down the app', {t
   const prelude=`
     import fs from 'node:fs';
     const target=${JSON.stringify(model)};
-    const observe=fs.statSync;
-    fs.statSync=function(file,...options){
-      if(file===target){fs.statSync=observe;fs.unlinkSync(target);}
+    const observe=fs.lstatSync;
+    fs.lstatSync=function(file,...options){
+      if(file===target){
+        fs.lstatSync=observe;fs.unlinkSync(target);
+        if(${JSON.stringify(failure)}==='EIO')throw Object.assign(Error('Synthetic I/O failure'),{code:'EIO'});
+      }
       return observe.call(this,file,...options);
     };
     await import(${JSON.stringify(new URL('../backend/server.js',import.meta.url).href)});
@@ -45,10 +48,12 @@ test('a model disappearing during status polling does not take down the app', {t
       });
     });
     const status=()=>fetch('http://127.0.0.1:'+port+'/api/models',{signal:AbortSignal.timeout(3000)});
-    const failedObservation=await status();
-    assert.equal(failedObservation.status,503);
-    assert.deepEqual(await failedObservation.json(),{error:'MODEL_STATUS_UNAVAILABLE'});
-    const retried=await status();
+    const observed=await status();
+    if(failure==='EIO'){
+      assert.equal(observed.status,503);
+      assert.deepEqual(await observed.json(),{error:'MODEL_STATUS_UNAVAILABLE'});
+    }
+    const retried=failure==='EIO'?await status():observed;
     assert.equal(retried.status,200);
     const serialized=await retried.text();
     assert.equal(serialized.includes(canary),false,'inventory response must not include configured asset locations');

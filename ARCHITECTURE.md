@@ -458,6 +458,11 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 ## HTTP and frontend contracts
 
+Deletion clears the note editor only when it still belongs to the deleted note.
+Model inventory accepts regular single-link files only and never equates a file
+stat with integrity. A disappeared path is missing; other I/O errors fail the
+status check without changing the app lifecycle.
+
 Image attachment and Send use labeled native buttons, including keyboard
 activation, without an icon asset dependency. The Image button opens the
 existing file input without submitting the draft.
