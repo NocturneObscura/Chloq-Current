@@ -131,31 +131,6 @@ with tempfile.TemporaryDirectory(prefix='chloq-install-', dir=parent) as tmp:
                 send.focus(); send.press('Enter')
             answer=event.value.json()
             assert answer.get('executed_hub')=='local' and answer.get('llm_inference') is False, answer
-            held=[]
-            def delay_execute(route):
-                held.append(route)
-            page.route('**/api/execute-task', delay_execute)
-            try:
-                p.fill('hello')
-                with page.expect_request('**/api/execute-task') as pending:
-                    p.press('Enter')
-                request=pending.value
-                stop_button=page.locator('#stop-request-button')
-                expect(stop_button).to_be_visible()
-                assert held, 'test must deliberately pause browser execution'
-                p.fill('Unsent synthetic draft')
-                with page.expect_response('**/api/cancel-interaction') as response:
-                    stop_button.focus()
-                    stop_button.press('Enter')
-                cancelled=response.value
-                assert cancelled.status==200
-                assert cancelled.json()=={'cancelled':True, 'native_quiescence':'unconfirmed'}
-                assert cancelled.request.post_data_json['interaction']==request.post_data_json['interaction']
-                expect(stop_button).to_be_hidden()
-                expect(send).to_be_enabled()
-                expect(p).to_have_value('Unsent synthetic draft')
-            finally:
-                page.unroute('**/api/execute-task', delay_execute)
             notes(page)
             page.locator('#memory-note-text').fill('Lifecycle original note')
             page.locator('#memory-use-note-source').click()
@@ -176,6 +151,36 @@ with tempfile.TemporaryDirectory(prefix='chloq-install-', dir=parent) as tmp:
         def verify(page,policy):
             notes(page)
             expect(page.locator('.memory-note-text')).to_have_text('Lifecycle revised note')
+        def stop_case(page,policy):
+            p=page.locator('#prompt-input')
+            send=page.locator('#send-button')
+            held=[]
+            def delay_execute(route):
+                held.append(route)
+            page.route('**/api/execute-task', delay_execute)
+            try:
+                p.fill('hello')
+                with page.expect_request('**/api/execute-task', timeout=12000) as pending:
+                    send.focus()
+                    send.press('Enter')
+                request=pending.value
+                stop_button=page.locator('#stop-request-button')
+                expect(stop_button).to_be_visible()
+                assert held, 'test must deliberately pause browser execution'
+                p.fill('Unsent synthetic draft')
+                with page.expect_response('**/api/cancel-interaction') as response:
+                    stop_button.focus()
+                    stop_button.press('Enter')
+                cancelled=response.value
+                assert cancelled.status==200
+                assert cancelled.json()=={'cancelled':True, 'native_quiescence':'unconfirmed'}
+                assert cancelled.request.post_data_json['interaction']==request.post_data_json['interaction']
+                expect(stop_button).to_be_hidden()
+                expect(send).to_be_enabled()
+                expect(p).to_have_value('Unsent synthetic draft')
+            finally:
+                page.unroute('**/api/execute-task', delay_execute)
+        cycle(first,stop_case)
         cycle(first,save)
         cycle(second,verify)
         cycle(first,verify)
