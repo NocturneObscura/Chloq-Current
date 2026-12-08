@@ -26,9 +26,12 @@ import {getModelStatus} from '../backend/modelRegistry.js';
 import {linuxCpuTemperature} from '../backend/hardwareVector.js';
 import {capacityLedger} from '../backend/capacityLedger.js';
 import {elapsedBudget} from '../backend/elapsedBudget.js';
-import {boundedRuntimeIdentity,trialRuntimeGate,runtimeBundleFingerprint,officialRuntimeDirectory} from './lib/trial_runtime_gate.mjs';
+import {boundedRuntimeIdentity,trialRuntimeGate,runtimeBundleFingerprint} from './lib/trial_runtime_gate.mjs';
 import {readScopedRuntimeMappings} from './lib/runtime_mappings.mjs';
 import {fileURLToPath} from 'node:url';
+
+// Resolve the operator's diagnostic bundle in this unshipped experiment only.
+const officialRuntimeDirectory=path.join(os.homedir(),'.cache','chloq-runtime-diagnostics','llama-b11200');
 
 // Separate public synthetic feasibility experiment; never promotes production
 // admission or accepts arbitrary prompts, model paths, commands or credentials.

@@ -5,7 +5,6 @@ import path from 'node:path';
 // Experimental model execution is held until the native load crash has been
 // investigated. Changing a path or replacing a binary does not establish safety.
 const crashedRuntimeSha256='0b0c55d6ee4e6a7511b90f75deee67e9838f7bc05c0d4e814325dcfabccc3779';
-export const officialRuntimeDirectory='/home/nocturneobscura/.cache/chloq-runtime-diagnostics/llama-b11200';
 const officialRuntimeSha256='03ca7cf8c26a7c1ea28f2430c12a8d55f10ca228751513eb7a217db663be4c43';
 const officialBundleFingerprint='bccd0c33ff8091e329063791386bb464ba3b1eae0678e49163a9428adb4dfcfc';
 // Negative launch hold only. Absence from this hold is not runtime qualification.

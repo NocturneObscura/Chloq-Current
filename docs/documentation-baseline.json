@@ -2,6 +2,7 @@
   "version": 1,
   "reviewed": "2026-10-09",
   "incrementalReviews": {
+    "scripts/lib/trial_runtime_gate.mjs": "2026-12-08",
     "backend/validationPolicy.js": "2026-11-28",
     "backend/reasoningStudy.js": "2026-11-16",
     "backend/privacyBoundary.js": "2026-10-11",
@@ -184,7 +185,7 @@
     "scripts/lib/constraint_profile.mjs": "34b178f6186a4173322526141140631d8ea4b37815c436fe3db1cd93c79218f9",
     "scripts/lib/local_release.mjs": "04c2829fe831f27e72a4fd6271bbdb6a9399b52555753b47aed332bc26773a76",
     "scripts/lib/paired_inference.mjs": "d7b1afbcea5964708392ecb6822739aad70c65f6e920a805efb7ce78b8958fdf",
-    "scripts/lib/trial_runtime_gate.mjs": "1165626f4031a8f5691c9d0db0fcb5216560238365f7a499041eb47372f821cb",
+    "scripts/lib/trial_runtime_gate.mjs": "ecd548cfbbcc4cd755c4a835d9a22edba720fad56bea91bad6fa22663c4385b0",
     "scripts/local_release_files.json": "59389216cee4b0e1238ec0c21e7705b8fff4164ff93c78a721bb3bbb3fd4a5cf",
     "scripts/paired_inference_preflight.mjs": "4d2232482711e79fd877c0fa260e92f236f410cd36d3c88d349f34113991bdb8",
     "scripts/preserve_project_memory.mjs": "b5e7e713fe5fcfe9dcf096afa6f48a5b49b91f5a9923fcd0ed1e242e49509ab8",

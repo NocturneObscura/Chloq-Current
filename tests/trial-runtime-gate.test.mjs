@@ -55,3 +55,13 @@ test('runtime gate executes before ledger reservation, model hashing or native l
   assert.ok(source.indexOf("if(!admitted)process.exit(2)")<source.indexOf('fs.createReadStream(model.path'));
   assert.match(source,/runtimeSha256,runtimeGate/);
 });
+
+test('shipped runtime gate has no workstation-specific diagnostic path', async()=>{
+  const source=fs.readFileSync(new URL('../scripts/lib/trial_runtime_gate.mjs',import.meta.url),'utf8');
+  const localHomePath=/['"`]\/(?:home|Users)\/[^/'"`\s]+\//;
+  assert.equal(localHomePath.test(source),false,'shipping module must not contain an account-specific path');
+  const gate=await import('../scripts/lib/trial_runtime_gate.mjs');
+  assert.equal(Object.hasOwn(gate,'officialRuntimeDirectory'),false);
+  assert.equal(gate.runtimeLaunchHold('0b0c55d6ee4e6a7511b90f75deee67e9838f7bc05c0d4e814325dcfabccc3779'),'NATIVE_LOAD_CRASH_UNRESOLVED');
+  assert.equal(gate.runtimeLaunchHold('03ca7cf8c26a7c1ea28f2430c12a8d55f10ca228751513eb7a217db663be4c43'),'DIAGNOSTIC_RUNTIME_NOT_PRODUCTION_QUALIFIED');
+});

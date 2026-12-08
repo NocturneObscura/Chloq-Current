@@ -177,7 +177,9 @@ exit fails supervision. The dedicated guard CLI then exits so kernel parent-deat
 handling stops its directly owned child rather than leaving a live handle hung.
 [scripts/lib/trial_runtime_gate.mjs](scripts/lib/trial_runtime_gate.mjs) quarantines
 the known crashed binary and restricts the diagnostic replacement. A negative
-hold is not positive qualification of every other executable.
+hold is not positive qualification of every other executable. The diagnostic-only
+bundle path belongs to the separate, unshipped trial entrypoint; the shared
+shipping gate retains the pinned binary and bundle checks without a home path.
 
 Cold model admission currently requires resident estimate +1200 MiB and the
 local runtime adds a conservative 64 MiB owner-guard allowance. Resident reuse
