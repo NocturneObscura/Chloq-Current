@@ -14,6 +14,9 @@ else{
  console.log(JSON.stringify({schemaVersion:1,observedAt:new Date().toISOString(),status:'BLOCKED',modelCalls:0,
   scope:'read_only_evaluation_readiness',quality:'NOT_MEASURED',
   observations:{availableMb:metrics.ram_available_mb,temperatureC:metrics.cpu_temp_celsius,
+   // A proven native cgroup-v2 root need not expose memory.max.
+   memoryConstraints:{status:metrics.memory_constraints?.status??'unavailable',
+    reason:metrics.memory_constraints?.reason??null,limited:metrics.memory_constraints?.limited??null},
    runtimeSha256,profile:requestedRuntimeProfile(),modelStates:Object.fromEntries(Object.entries(status.tiers).map(([t,m])=>[t,m.state]))},
   gates:[{id:'hardware',status:hardware.admitted&&metrics.ram_available_mb>=900?'PASS':'FAIL',reason:hardware.reason??(metrics.ram_available_mb<900?'PHYSICAL_FLOOR':null)},
    {id:'runtime_hold',status:hold?'FAIL':'UNKNOWN',reason:hold??'ABSENCE_OF_HOLD_IS_NOT_QUALIFICATION'},

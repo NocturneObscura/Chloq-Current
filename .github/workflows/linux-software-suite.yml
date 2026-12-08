@@ -22,5 +22,4 @@ jobs:
           status=0
           node scripts/paired_inference_preflight.mjs > "$report" || status=$?
           test "$status" -eq 2
-          node -e 'const x=require(process.argv[1]); if(x.status!=="BLOCKED" || x.modelCalls!==0) process.exit(1); const h=x.gates.find(g=>g.id==="hardware"); if(!h) process.exit(1); console.log(JSON.stringify({platform:process.platform,scope:x.scope,modelCalls:x.modelCalls,hardware:h,temperatureC:x.observations.temperatureC,availableMb:x.observations.availableMb}));' "$report"
-          if test -r /sys/fs/cgroup/cgroup.controllers && test -r /sys/fs/cgroup/memory.max; then echo CGROUP_LIMIT_FILES_PRESENT; else echo CGROUP_LIMIT_FILES_UNAVAILABLE; fi
+          node -e 'const x=require(process.argv[1]); if(x.status!=="BLOCKED" || x.modelCalls!==0) process.exit(1); const h=x.gates.find(g=>g.id==="hardware"), c=x.observations.memoryConstraints; if(!h || !["measured","unavailable","not_applicable"].includes(c?.status)) process.exit(1); console.log(JSON.stringify({platform:process.platform,scope:x.scope,modelCalls:x.modelCalls,hardware:h,temperatureC:x.observations.temperatureC,availableMb:x.observations.availableMb,memoryConstraints:c}));' "$report"

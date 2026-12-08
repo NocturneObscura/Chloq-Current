@@ -134,3 +134,32 @@ test('root exception requires an unambiguous cgroup2 mount and rejects permissio
   f.files.delete('/sys/fs/cgroup/suite/child/memory.max');
   assert.equal(r.readCgroupMemory({readFile:f.readFile,platform:'linux',statFs:()=>({type:0x63677270})}).status,'unavailable');
 });
+
+test('readiness reports measured cgroup bounds even if the proven root has no memory.max',async()=>{
+  const fs=(await import('node:fs')).default;
+  const f=fixture();
+  f.files.delete('/sys/fs/cgroup/memory.max');
+  f.files.set('/proc/self/mountinfo','25 1 0:22 / /sys/fs/cgroup rw - cgroup2 cgroup rw\n');
+  f.files.set('/proc/meminfo','MemTotal: 16777216 kB\nMemAvailable: 12451840 kB\n');
+  const read=fs.readFileSync,stat=fs.statfsSync,log=console.log,exitCode=process.exitCode;
+  const receipt=[];
+  fs.readFileSync=function(file,...args){
+    const name=String(file);
+    if(name.startsWith('/sys/fs/cgroup/')||f.files.has(name))return f.readFile(name);
+    return read.call(this,file,...args);
+  };
+  fs.statfsSync=function(file,...args){
+    return String(file)==='/sys/fs/cgroup'?{type:0x63677270}:stat.call(this,file,...args);
+  };
+  console.log=message=>receipt.push(message);
+  try{
+    await import('../scripts/paired_inference_preflight.mjs');
+    assert.equal(process.exitCode,2);
+  }finally{fs.readFileSync=read;fs.statfsSync=stat;console.log=log;process.exitCode=exitCode;}
+  assert.equal(receipt.length,1);
+  const report=JSON.parse(receipt[0]);
+  assert.equal(report.status,'BLOCKED');
+  assert.equal(report.modelCalls,0);
+  assert.equal(report.observations.availableMb,7168);
+  assert.deepEqual(report.observations.memoryConstraints,{status:'measured',reason:null,limited:true});
+});
