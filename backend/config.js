@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const configPath = path.join(__dirname, 'config.json');
 
+const softwarePreview=process.platform==='win32'&&process.env.CHLOQ_WINDOWS_SOFTWARE_PREVIEW==='1';
 let _config = null;
 
 /**
@@ -29,7 +30,10 @@ export function loadConfig() {
         || (value.ollama.mockMode !== undefined && typeof value.ollama.mockMode !== 'boolean')))) {
       throw new Error('Invalid security configuration');
     }
-    _config = value;
+    _config = softwarePreview ? {...value,
+      webSearch:Object.freeze({...value.webSearch,enabled:false}),
+      outbound:Object.freeze({...value.outbound,cloud:false}),
+    } : value;
   } catch (e) {
     // Never print parser excerpts: malformed settings may contain credentials.
     console.warn('[CHLOQ] CONFIGURATION_UNAVAILABLE; outbound access disabled');
@@ -55,7 +59,7 @@ loadConfig();
 export function assertOutboundConfigured(kind) {
   if (!['web','cloud'].includes(kind))throw Object.assign(new Error('INVALID_OUTBOUND_KIND'),{code:'INVALID_OUTBOUND_KIND',status:400});
   const config = getConfig();
-  if (config.configurationError || (kind === 'web' ? config.webSearch?.enabled !== true : config.outbound?.cloud === false)) {
+  if (softwarePreview || config.configurationError || (kind === 'web' ? config.webSearch?.enabled !== true : config.outbound?.cloud === false)) {
     const code = config.configurationError ? 'OUTBOUND_CONFIG_UNAVAILABLE' : 'OUTBOUND_CONFIG_DENIED';
     throw Object.assign(new Error(code), {code, status:503});
   }
