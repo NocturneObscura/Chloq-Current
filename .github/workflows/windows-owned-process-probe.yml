@@ -20,7 +20,7 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
-          cl /nologo /std:c++17 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-job\job_probe.cpp /Fe:"%RUNNER_TEMP%\chloq-job-probe.exe" /Fo:"%RUNNER_TEMP%\chloq-job-probe.obj" /link /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup || exit /b 1
+          cl /nologo /std:c++17 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-job\job_probe.cpp /Fe:"%RUNNER_TEMP%\chloq-job-probe.exe" /Fo:"%RUNNER_TEMP%\chloq-job-probe.obj" bcrypt.lib /link /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup || exit /b 1
       - name: Run and verify both experimental process probes
         shell: pwsh
         run: |
@@ -64,4 +64,13 @@ jobs:
           node --test experiments/windows-job/node-job-bridge.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node experiments/windows-job/node-job-bridge.mjs
+          exit $LASTEXITCODE
+      - name: Verify framed ownership through exact native helper exit
+        shell: pwsh
+        run: |
+          node --test experiments/windows-job/supervise-owned-probe.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $probe = Join-Path $env:RUNNER_TEMP 'chloq-job-probe.exe'
+          $pin = (Get-FileHash -LiteralPath $probe -Algorithm SHA256).Hash.ToLowerInvariant()
+          node experiments/windows-job/native-framed-roundtrip.mjs $pin
           exit $LASTEXITCODE

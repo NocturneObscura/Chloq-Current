@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <bcrypt.h>
 #include <array>
 #include <iostream>
 #include <stdexcept>
@@ -118,9 +119,55 @@ const char* await_lifetime_command(HANDLE lifetime) {
   throw std::runtime_error("lifetime signal timed out");
 }
 
+struct FramedFixture {
+  std::string lease;
+  std::string hash;
+  Observed child{};
+};
+std::string exact_fixture_sha256(HANDLE file) {
+  LARGE_INTEGER size{};
+  require(GetFileSizeEx(file, &size) && size.QuadPart > 0 && size.QuadPart <= 2 * 1024 * 1024,
+          "read bounded inert fixture image");
+  std::vector<UCHAR> data(static_cast<size_t>(size.QuadPart));
+  DWORD read = 0;
+  require(ReadFile(file, data.data(), static_cast<DWORD>(data.size()), &read, nullptr) &&
+          read == data.size(), "read exact fixture image");
+  BCRYPT_ALG_HANDLE alg = nullptr;
+  require(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0,
+          "open SHA-256 provider");
+  std::array<UCHAR, 32> digest{};
+  const auto hashed = BCryptHash(alg, nullptr, 0, data.data(),
+    static_cast<ULONG>(data.size()), digest.data(), static_cast<ULONG>(digest.size()));
+  const auto closed = BCryptCloseAlgorithmProvider(alg, 0);
+  require(hashed == 0 && closed == 0, "hash inert fixture image");
+  std::string hex;
+  for (UCHAR byte : digest) {
+    hex += "0123456789abcdef"[byte >> 4U];
+    hex += "0123456789abcdef"[byte & 15U];
+  }
+  return hex;
+}
+std::string safe_lease(const std::wstring& raw) {
+  require(raw.size() == 36, "require fixture UUID");
+  std::string out;
+  for (size_t i = 0; i < raw.size(); ++i) {
+    const wchar_t c = raw[i];
+    const bool sep = i == 8 || i == 13 || i == 18 || i == 23;
+    require(sep ? c == L'-' : ((c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f')),
+            "invalid fixture UUID");
+    out += static_cast<char>(c);
+  }
+  return out;
+}
+void framed_identity(std::ostream& stream, const char* event, const FramedFixture& frame) {
+  const ULONGLONG ticks = (static_cast<ULONGLONG>(frame.child.birth.dwHighDateTime) << 32U)
+                           | frame.child.birth.dwLowDateTime;
+  stream << "{\"event\":\"" << event << "\",\"lease\":\"" << frame.lease
+         << "\",\"pid\":" << frame.child.pid << ",\"creationTicks\":\"" << ticks << "\"";
+}
 const char* check_case(HANDLE unrelated, bool resume, unsigned ordinal,
                 HANDLE report = nullptr, const std::wstring& provided_event = L"",
-                HANDLE lifetime = nullptr, bool pre_ready = false) {
+                HANDLE lifetime = nullptr, bool pre_ready = false, FramedFixture* frame = nullptr) {
   require(!pre_ready || (lifetime && !resume), "pre-ready applies only to suspended lifetime probe");
   require(!(report && lifetime), "only one diagnostic protocol");
   Handle job(CreateJobObjectW(nullptr, nullptr));
@@ -169,8 +216,21 @@ const char* check_case(HANDLE unrelated, bool resume, unsigned ordinal,
     // At this barrier the exact owned child exists and remains suspended.
     // This mode never emits a READY record, even if controller EOF is delayed.
     const auto event = pre_ready ? "pre-ready-barrier" : "ready";
-    std::cout << "{\"event\":\"" << event << "\",\"phase\":\"" << phase << "\",\"active\":"
-              << expected << "}\n" << std::flush;
+    if (frame) {
+      const auto own = executable();
+      std::array<wchar_t, 32768> child_image{};
+      DWORD n = static_cast<DWORD>(child_image.size());
+      require(QueryFullProcessImageNameW(process.ptr, 0, child_image.data(), &n) != 0 &&
+        CompareStringOrdinal(own.data(), static_cast<int>(own.size()), child_image.data(),
+                             static_cast<int>(n), TRUE) == CSTR_EQUAL, "verify exact child image path");
+      frame->child = describe(process.ptr);
+      framed_identity(std::cout, "owned", *frame);
+      std::cout << ",\"imageSha256\":\"" << frame->hash
+                << "\",\"originalHandle\":true,\"jobMember\":true}\n" << std::flush;
+    } else {
+      std::cout << "{\"event\":\"" << event << "\",\"phase\":\"" << phase << "\",\"active\":"
+                << expected << "}\n" << std::flush;
+    }
     require(static_cast<bool>(std::cout), "deliver lifetime receipt");
     const char* reason = await_lifetime_command(lifetime);
     require(!pre_ready || std::string(reason) == "eof", "pre-ready trial requires controller EOF");
@@ -309,6 +369,33 @@ int wmain(int argc, wchar_t** argv) {
       require(GetFileType(report.ptr) == FILE_TYPE_PIPE, "require inherited report pipe");
       check_case(nullptr, mode == L"running", 0, report.ptr, event);
       return 1;
+    }
+    if (argc == 3 && std::wstring(argv[1]) == L"--supervised-fixture") {
+      const auto lease = safe_lease(argv[2]);
+      Handle image(CreateFileW(executable().c_str(), GENERIC_READ, FILE_SHARE_READ,
+                               nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+      require(image.ptr && image.ptr != INVALID_HANDLE_VALUE, "hold exact fixture image");
+      FramedFixture frame{lease, exact_fixture_sha256(image.ptr), {}};
+      const HANDLE lifetime = GetStdHandle(STD_INPUT_HANDLE);
+      require(lifetime && lifetime != INVALID_HANDLE_VALUE && GetFileType(lifetime) == FILE_TYPE_PIPE &&
+              SetHandleInformation(lifetime, HANDLE_FLAG_INHERIT, 0),
+              "require a non-inheritable stdin lifetime pipe");
+      const auto unrelated = launch(L"--idle");
+      Handle canary(unrelated.hProcess), canary_thread(unrelated.hThread);
+      try {
+        const auto reason = check_case(canary.ptr, true, 1, nullptr, L"", lifetime, false, &frame);
+        require(std::string(reason) == "stop", "require explicit supervised Stop");
+      } catch (...) {
+        TerminateProcess(canary.ptr, 90);
+        WaitForSingleObject(canary.ptr, 5000);
+        throw;
+      }
+      require(TerminateProcess(canary.ptr, 0) &&
+              WaitForSingleObject(canary.ptr, 5000) == WAIT_OBJECT_0, "clean up exact canary");
+      framed_identity(std::cout, "drained", frame);
+      std::cout << ",\"originalHandleSignaled\":true,\"activeProcesses\":0}\n" << std::flush;
+      require(static_cast<bool>(std::cout), "deliver owned fixture cleanup");
+      return 0;
     }
     if (argc == 3 && std::wstring(argv[1]) == L"--node-lifetime") {
       const std::wstring mode = argv[2];
