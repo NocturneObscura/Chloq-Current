@@ -173,7 +173,7 @@ with tempfile.TemporaryDirectory(prefix='chloq-install-', dir=parent) as tmp:
                     stop_button.press('Enter')
                 cancelled=response.value
                 assert cancelled.status==200
-                assert cancelled.json()=={'cancelled':True, 'native_quiescence':'unconfirmed'}
+                expect(page.locator('#answer-announcement')).to_have_text('Request stopped. Your current draft is kept.')
                 assert cancelled.request.post_data_json['interaction']==request.post_data_json['interaction']
                 expect(stop_button).to_be_hidden()
                 expect(send).to_be_enabled()
