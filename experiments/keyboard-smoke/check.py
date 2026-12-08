@@ -3,7 +3,7 @@ import os
 import re
 import subprocess
 import tempfile
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 with tempfile.TemporaryDirectory(prefix="chloq-keyboard-live-") as home:
     env = {**os.environ, "HOME": home, "USERPROFILE": home,
@@ -22,24 +22,32 @@ with tempfile.TemporaryDirectory(prefix="chloq-keyboard-live-") as home:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(executable_path=os.environ["CHLOQ_CHROME"])
             for width in [360, 1200]:
-                page = browser.new_page(viewport={"width": width, "height": 760})
-                page.route("**/*", lambda route: route.continue_()
-                           if route.request.url.startswith(base + "/") else route.abort())
-                sends = []
-                page.on("request", lambda request: sends.append(request.url)
-                        if request.method == "POST" and "/api/" in request.url else None)
-                page.goto(base + "/")
-                page.locator("#prompt-input").fill("Synthetic unsent draft")
-                image_button = page.get_by_role("button", name="Attach image")
                 for key in ["Enter", "Space"]:
-                    image_button.focus()
-                    with page.expect_file_chooser(timeout=5000):
-                        page.keyboard.press(key)
-                assert page.locator("#prompt-input").input_value() == "Synthetic unsent draft"
-                assert not sends
-                assert page.get_by_role("button", name="Send message").is_visible()
-                print(f"Chromium {width}px: keyboard opens picker, exact draft kept, no API POST")
-                page.close()
+                    page = browser.new_page(viewport={"width": width, "height": 760})
+                    try:
+                        page.route("**/*", lambda route: route.continue_()
+                                   if route.request.url.startswith(base + "/") else route.abort())
+                        sends, page_errors = [], []
+                        page.on("request", lambda request: sends.append(request.url)
+                                if request.method == "POST" and "/api/" in request.url else None)
+                        page.on("pageerror", lambda error: page_errors.append(type(error).__name__))
+                        page.goto(base + "/", wait_until="load")
+                        page.locator("#prompt-input").fill("Synthetic unsent draft")
+                        image_button = page.get_by_role("button", name="Attach image")
+                        image_button.focus()
+                        expect(image_button).to_be_focused()
+                        try:
+                            with page.expect_file_chooser(timeout=5000) as chooser:
+                                image_button.press(key)
+                            chooser.value.set_files([])
+                        except Exception as error:
+                            raise RuntimeError(f"Keyboard {key}, width {width}; page errors: {page_errors}") from error
+                        assert page.locator("#prompt-input").input_value() == "Synthetic unsent draft"
+                        assert not sends and not page_errors
+                        assert page.get_by_role("button", name="Send message").is_visible()
+                        print(f"Chromium {width}px {key}: picker opened, exact draft kept, no API POST")
+                    finally:
+                        page.close()
             browser.close()
     finally:
         app.terminate()
