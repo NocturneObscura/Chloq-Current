@@ -719,7 +719,9 @@ and working-volume amounts are surfaced separately from ratios. Units are MiB
 and GiB. CPU-specific Linux driver provenance is required for admission; Windows
 generic ACPI zone readings are diagnostic only and never populate CPU
 temperature. Unavailable data are not zero; GPU/VRAM and unsupported CPU
-sensors are not inferred, and the 8 GiB sandbox is explicitly simulated.
+sensors are not inferred, and the 8 GiB sandbox is explicitly simulated. During shutdown, already admitted metrics and
+model inventory HTTP responses finish with Connection: close so their sockets
+cannot become keep-alive work after the server stops listening.
 Admission, capacity scoring, and the model-fit panel share the validity checks
 for thermal and physical RAM observations: explicit unavailable provenance,
 invalid temperature, an inconsistent total, or an explicitly unknown current

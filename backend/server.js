@@ -245,9 +245,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/api/metrics') {
     try {
       const metrics = await getSystemMetrics();
+      if(shuttingDown)res.setHeader('Connection','close');
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(metrics));
     } catch (err) {
+      if(shuttingDown)res.setHeader('Connection','close');
       res.writeHead(err instanceof SyntaxError ? 400 : ([400, 403, 503].includes(err.status) ? err.status : 500), { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: err.message }));
     }
@@ -274,6 +276,7 @@ const server = http.createServer(async (req, res) => {
         admission:modelAvailability(tier,model,metrics,{residentTier,reservedRamMb:capacity.reservedRamMb})
       }];
     }));
+    if(shuttingDown)res.setHeader('Connection','close');
     res.writeHead(200, { 'Content-Type': 'application/json' });
     const capabilities = summarizeModelCapabilities({
       tiers, metrics, reservedMb: capacity.reservedRamMb, observedAt: metrics.observed_at,

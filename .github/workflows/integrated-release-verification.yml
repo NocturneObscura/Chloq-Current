@@ -25,6 +25,9 @@ jobs:
         run: node --test tests/universal-hardware-telemetry.test.mjs tests/hardware-metrics-render.test.mjs tests/device-model-capabilities.test.mjs tests/runtime-observation-platform.test.mjs
       - name: Start the integrated app, check loopback, and stop it
         run: node scripts/smoke_app.mjs
+      - name: Check source shutdown during metrics and model inventory
+        if: runner.os == 'Linux'
+        run: node --test experiments/active-metrics-stop/source-stop.test.mjs
   linux-regression:
     needs: source-smoke
     runs-on: ubuntu-24.04
