@@ -1,0 +1,24 @@
+name: Browser privacy gate focused Chrome check
+on:
+  push:
+    branches: [experiment/browser-privacy-gates-dec8]
+    paths: [.github/workflows/browser-gates-chrome.yml]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.before == '87965477aa76ef4082f2c03d7a4bc09aaf806c05'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check Local Only privacy transition in real Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHLOQ_CHROME="$(command -v google-chrome)"
+          python3 -m venv "$RUNNER_TEMP/chloq-playwright"
+          "$RUNNER_TEMP/chloq-playwright/bin/pip" install --disable-pip-version-check playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5
+          "$RUNNER_TEMP/chloq-playwright/bin/python" experiments/keyboard-smoke/check.py
