@@ -50,6 +50,8 @@ function decodeExecutionBody(chunks) {
   return JSON.parse(body);
 }
 
+// This explicit preview mode may reduce functionality; it never enables storage.
+const disposablePreview=process.env.CHLOQ_WINDOWS_SOFTWARE_PREVIEW==='1';
 const backgroundMemory = new BackgroundMemoryWindow();
 const interactions = new InteractionBudgets();
 // The command controller creates no store until normal explicit ingress passes.
@@ -155,6 +157,12 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();
+    return;
+  }
+
+  if(disposablePreview&&(memoryPath||req.url?.startsWith('/api/keys/'))) {
+    res.writeHead(503,{'Content-Type':'application/json'});
+    res.end(JSON.stringify({ok:false,error:'PREVIEW_STORAGE_DISABLED'}));
     return;
   }
 

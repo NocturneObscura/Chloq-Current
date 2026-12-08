@@ -460,7 +460,9 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 The private Windows software preview is opt-in only. It checks app prerequisites,
 keeps loopback and outbound deny in force, and omits optional WMI diagnostics
-without supplying artificial temperature data. It does not qualify Windows inference.
+without supplying artificial temperature data. The explicitly disposable preview
+refuses project storage and credential management before reading or writing those
+stores. It does not qualify Windows inference.
 
 If model status cannot be observed during a filesystem change, `GET /api/models`
 returns a retryable `503 MODEL_STATUS_UNAVAILABLE` without exposing the failed

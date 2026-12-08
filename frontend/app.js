@@ -454,6 +454,7 @@ function keyRequestError(response,data) {
   return Object.assign(new Error(typeof data?.error==='string'?data.error:''),{credentialServer:true,status:response.status});
 }
 function keyFailureMessage(error) {
+  if(error?.credentialServer&&error.message==='PREVIEW_STORAGE_DISABLED')return 'This software preview cannot save provider keys. Nothing was saved.';
   if(error?.credentialServer&&error.message==='CHLOQ_KEY_VIEW_STALE')return 'Saved keys changed. Reload and choose the key again. Nothing was removed by this request.';
   if(error?.credentialServer&&/^(Credential store is unreadable;|Credential decryption failed;|CHLOQ master\.key is (missing|invalid))/.test(error.message))return error.message;
   return 'Could not confirm the key operation. Reload saved keys to check before trying again.';

@@ -4,6 +4,7 @@ This source-only candidate follows 7d9e8635. It changes the app prerequisites
 only when the host is Windows and the exact private software preview flag is
 set. It hard-denies both outbound paths and doesn't run optional WMI diagnostics.
 No Windows local inference, temperature claim, or model reservation is enabled.
+This disposable build refuses to save project notes or provider keys.
 
 Run the policy and manifest tests:
 

@@ -59,6 +59,7 @@ if(panel) {
     MEMORY_STORE_BUSY:'Storage is busy. Wait for the current reader/writer. If this persists after restart, the documented preservation command can copy committed notes without clearing locks.',
     MEMORY_STORAGE_UNSAFE:'The storage location is unsafe. No automatic repair was attempted.',
     MEMORY_STORAGE_CORRUPT:'Saved data could not be validated. Restore it through reviewed recovery; it was not reset.',
+    PREVIEW_STORAGE_DISABLED:'Project storage is off in this software preview. Nothing was saved.',
     MEMORY_STORAGE_UNAVAILABLE:'Local storage is unavailable. Check it before trying again.',
     MEMORY_REQUEST_EXPIRED:'The operation expired. Reload to check the current saved state.',
     MEMORY_REQUEST_FAILED:'The request failed. Reload to check saved state before trying again.'
