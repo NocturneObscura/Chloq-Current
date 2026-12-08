@@ -1,0 +1,41 @@
+name: Verify the bundled Node notice from the exact preview
+on:
+  push:
+    branches: [experiment/preview-notice-evidence]
+    paths: [.github/workflows/preview-notice-evidence.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.event.before == '504ee78efa92ebe244547b0b80d722e2c0597d3f'
+    runs-on: windows-2025
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: exact-source-private-software-exe
+          run-id: '48010686226'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/notice-probe
+      - name: Verify full Node notice bytes without starting CHLOQ
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:RUNNER_TEMP 'notice-probe'
+          $exe=Join-Path $dir 'chloq-private-shell-win-x64-unsigned.exe'
+          $notice=Join-Path $dir 'actual-notice.txt'
+          $errorPath=Join-Path $dir 'notice-stderr.txt'
+          $exeSha=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($exeSha -cne '02c29efa1217f3cab8335f3e64c159553af97609b79f84dbb2721f3836449cbb'){throw 'Exact preview not found'}
+          $child=Start-Process -FilePath $exe -ArgumentList '--node-notices' -WorkingDirectory $dir -NoNewWindow -PassThru -RedirectStandardOutput $notice -RedirectStandardError $errorPath
+          try {
+            if(-not $child.WaitForExit(8000) -or $child.ExitCode -ne 0){throw 'Notice command failed'}
+            if((Get-Item -LiteralPath $errorPath).Length -ne 0){throw 'Unexpected notice stderr'}
+            $sha=(Get-FileHash -LiteralPath $notice -Algorithm SHA256).Hash.ToLowerInvariant()
+            if($sha -cne 'ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9'){throw 'Notice bytes do not match pinned upstream Windows distribution'}
+            [ordered]@{scope='preview-notice-only';artifactId=16145266651;exeSha256=$exeSha;nodeNoticeSha256=$sha;noticeBytes=(Get-Item -LiteralPath $notice).Length;upstreamBytesMatch=$true;publicClearance=$false}|ConvertTo-Json -Compress
+          } finally {
+            if(-not $child.HasExited){$child.Kill();$null=$child.WaitForExit(1500)}
+            $child.Dispose()
+          }

@@ -1,0 +1,32 @@
+{
+  "pathCount": 112,
+  "exactMatches": 112,
+  "unresolved": [],
+  "markers": [
+    [
+      "docs/LOCAL_PREVIEW.md",
+      7,
+      "explicit-notice"
+    ],
+    [
+      "frontend/index.html",
+      19,
+      "inline-svg"
+    ],
+    [
+      "frontend/index.html",
+      123,
+      "inline-svg"
+    ],
+    [
+      "frontend/index.html",
+      149,
+      "inline-svg"
+    ],
+    [
+      "frontend/index.html",
+      158,
+      "inline-svg"
+    ]
+  ]
+}
