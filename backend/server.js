@@ -447,6 +447,7 @@ const server = http.createServer(async (req, res) => {
           conversationHistory,
           executionMode,
           mockMode:simulationOnly,
+          explicitLocalOnly: payload.outboundPermissions?.web===false && payload.outboundPermissions?.cloud===false,
           metrics:simulationOnly?payload.metrics:undefined,
           hasImage: payload.hasImage || false,
           simulatedComplexity:payload.simulatedComplexity,

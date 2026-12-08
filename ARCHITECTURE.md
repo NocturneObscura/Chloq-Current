@@ -456,6 +456,13 @@ unresolved leaves, execution states, assumptions and evidence independently.
 `supported` means a bounded computation/evidence check under supplied assumptions;
 `factualTruthCertified` remains false. A completed model answer remains unverified.
 
+Private A/B fixture: `CHLOQ_EXPERIMENT_DIRECT_LOCAL_FIRST_TURN=1` keeps one
+eligible first-turn Local Only request verbatim, before planning. Server
+permission fields must explicitly deny both web and cloud. Excludes selected
+notes, private mode, history, images, simulations, explicit search and existing
+deterministic tools. Existing model/hardware gates and unverified semantic
+status are unchanged. No speed or quality is implied by the flag.
+
 ## HTTP and frontend contracts
 
 Deletion clears the note editor only when it still belongs to the deleted note.

@@ -94,6 +94,12 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   const structuredTool = !memory && !conversationHistory.length && process.env.CHLOQ_ARCHITECTURE_V2 === '1' && !options.hasImage && planStructuredTool(userPrompt,
     { physicsEnabled: process.env.CHLOQ_PHYSICS_TOOLS === '1' });
   const greetingOnly = !memory && !conversationHistory.length && !options.hasImage && isGreetingOnly(userPrompt);
+  // Opt-in experimental arm only; reuse existing intact worker and hardware policy.
+  const directTrial = process.env.CHLOQ_EXPERIMENT_DIRECT_LOCAL_FIRST_TURN === '1'
+    && options.explicitLocalOnly === true && isOfflineExecution() && !isPrivateExecution()
+    && executionMode === 'balanced' && !memory && !conversationHistory.length && !options.hasImage
+    && !mockMode && options.simulatedComplexity === undefined && !explicitSearch
+    && !structuredTool && !powerTool && !greetingOnly;
   if (structuredTool) {
     decompResult = { tasks: [{ id: 1, description: userPrompt, complexity: 0, reasoning_type: 'structured_tool', needs_web: false, depends_on: [] }],
       decomposition_source: 'bounded_structured_parser', confidence_is_calibrated: false };
@@ -103,6 +109,9 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   } else if (greetingOnly) {
     decompResult = { tasks: [{ id: 1, description: userPrompt, complexity: 0, reasoning_type: 'greeting', needs_web: false, depends_on: [] }],
       decomposition_source: 'deterministic_greeting', decomposition_confidence: null, confidence_is_calibrated: false };
+  } else if (directTrial) {
+    decompResult = {tasks:[{id:1,description:userPrompt,complexity:null,reasoning_type:'unknown',needs_web:false,depends_on:[]}],
+      decomposition_source:'intact_offline_policy',confidence_is_calibrated:false};
   } else if (options.simulatedComplexity !== undefined) {
     decompResult = {
       tasks: [
@@ -284,6 +293,7 @@ async function orchestrateWithinPolicy(userPrompt, options) {
       validation_confidence: valResult.confidence,
       validator_status: valResult.validator_status??'not_requested',
       decomposition_source: decompResult.decomposition_source || 'unknown',
+      ...(directTrial ? {planning_experiment:'direct_local_first_turn'} : {}),
       ...(modelPlan && tasks.length > 1 ? { final_answer_task_id: tasks.at(-1).id } : {}),
       confidence_is_calibrated: false,
       ...(decompResult.fallback_reason ? { decomposition_fallback_reason: decompResult.fallback_reason } : {})
