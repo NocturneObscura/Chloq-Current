@@ -59,3 +59,48 @@ export function executionRequestCancellation(req,res,{timeoutMs=180000}={}) {
     res.end(JSON.stringify({error:error.code,execution_status:'unavailable',model_used:'none',output:null}));
   }});
 }
+
+// Opt-in routing guard: a single planning slice shared by planner and validator.
+// Leaving the slice never renews the HTTP or interaction budget.
+export function createLocalPlanningSlice(clock, parentSignal) {
+  const start=clock.status();
+  const limit=Math.min(12000,Math.floor(start.remainingMs/3));
+  const cutoff=start.remainingMs-limit;
+  const expired=Object.assign(new Error('LOCAL_PLANNING_SLICE_EXCEEDED'),{code:'LOCAL_PLANNING_SLICE_EXCEEDED'});
+  const isSliceExpiry=error=>error===expired;
+  async function run(work) {
+    const controller=new AbortController();
+    const signal=AbortSignal.any([parentSignal,controller.signal]);
+    const check=()=>{
+      if(parentSignal.aborted)return;
+      const current=clock.status();
+      if(current.error)controller.abort(Object.assign(new Error(current.error),{code:current.error,status:504}));
+      else if(!Number.isFinite(current.remainingMs)||current.remainingMs>start.remainingMs)
+        controller.abort(Object.assign(new Error('REQUEST_CLOCK_UNAVAILABLE'),{code:'REQUEST_CLOCK_UNAVAILABLE',status:504}));
+      else if(limit<1||current.remainingMs<=cutoff)controller.abort(expired);
+    };
+    check();
+    const remaining=Math.max(1,Math.ceil(clock.status().remainingMs-cutoff));
+    const timer=setTimeout(()=>{check();if(!signal.aborted)controller.abort(expired);},remaining);
+    const poll=setInterval(check,Math.min(100,remaining));
+    try {
+      signal.throwIfAborted();
+      // The provider must settle first. Do not race ahead of its owned
+      // runtime cleanup just because a timer fired.
+      const result=await work(signal);
+      check();
+      signal.throwIfAborted();
+      return result;
+    } catch (error) {
+      parentSignal.throwIfAborted();
+      check();
+      // The outer request can fail before a phase timeout admits a fallback.
+      signal.throwIfAborted();
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      clearInterval(poll);
+    }
+  }
+  return {run,isSliceExpiry};
+}

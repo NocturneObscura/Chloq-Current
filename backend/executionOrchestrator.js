@@ -1,7 +1,7 @@
 import {resolveOutboundPermissions,withOutboundPermissions,assertOutboundAllowed,isOfflineExecution} from './outboundPolicy.js';
 import {isProjectMemoryExecution,assertProjectMemoryCurrent,isProjectMemoryError,ProjectMemoryError} from './projectMemoryContext.js';
 import {validateConversationHistory} from './conversationContext.js';
-import {assertRequestBudget} from './requestCancellation.js';
+import {assertRequestBudget,requestBudgetClock,createLocalPlanningSlice} from './requestCancellation.js';
 import { getConfig } from './config.js';
 import { getSystemMetrics, calculateVector } from './hardwareVector.js';
 import { decomposeTask } from './taskDecomposer.js';
@@ -104,6 +104,19 @@ async function orchestrateWithinPolicy(userPrompt, options) {
     && executionMode === 'balanced' && !mockMode && options.simulatedComplexity === undefined
     && !memory && !conversationHistory.length && !options.hasImage
     && isOfflineExecution() && isExperimentalIntactDefinition(userPrompt);
+  // Independent opt-in candidate. Only the server's existing budget clock
+  // can open a slice; raw timing values supplied by clients are never used.
+  const planningClock = process.env.CHLOQ_EXPERIMENT_LOCAL_PLANNING_SLICE === '1'
+    && !memory && !conversationHistory.length && !options.hasImage && !mockMode
+    && options.simulatedComplexity === undefined && !explicitSearch && isOfflineExecution()
+    && typeof userPrompt==='string' && userPrompt.length<=800 && requestBudgetClock(options.signal);
+  const slice=planningClock?createLocalPlanningSlice(planningClock,options.signal):null;
+  const runPlanning=work=>slice?slice.run(work):work(options.signal);
+  const intactAfterSlice=()=>({
+    tasks:[{id:1,description:userPrompt,complexity:null,reasoning_type:'unknown',needs_web:false,depends_on:[]}],
+    decomposition_source:'intact_offline_policy',confidence_is_calibrated:false,
+    fallback_reason:'Local planning slice elapsed; original offline request preserved'
+  });
   if (structuredTool) {
     decompResult = { tasks: [{ id: 1, description: userPrompt, complexity: 0, reasoning_type: 'structured_tool', needs_web: false, depends_on: [] }],
       decomposition_source: 'bounded_structured_parser', confidence_is_calibrated: false };
@@ -135,14 +148,18 @@ async function orchestrateWithinPolicy(userPrompt, options) {
     };
   } else {
     try {
-      decompResult = await decomposeTask(userPrompt, metrics, mockMode, {signal:options.signal,conversationHistory});
+      decompResult = await runPlanning(signal=>decomposeTask(userPrompt,metrics,mockMode,{signal,conversationHistory}));
       assertRequestBudget(options.signal);
     } catch (err) {
       assertProjectMemoryCurrent();
       if(isProjectMemoryError(err))throw err;
       assertRequestBudget(options.signal);
-      console.warn('[CHLOQ] DECOMPOSER_FAILED');
-      return fallback(`Decomposer error: ${err.message}`);
+      if(slice?.isSliceExpiry(err))decompResult=intactAfterSlice();
+      else {
+        if(err?.code==='REQUEST_CLOCK_UNAVAILABLE')throw err;
+        console.warn('[CHLOQ] DECOMPOSER_FAILED');
+        return fallback(`Decomposer error: ${err.message}`);
+      }
     }
   }
   
@@ -160,14 +177,20 @@ async function orchestrateWithinPolicy(userPrompt, options) {
     valResult.validation_source = decompResult.decomposition_source;
   } else if (!structuredTool && !greetingOnly && !powerTool && options.simulatedComplexity === undefined) {
     try {
-      valResult = await validateDecomposition(decompResult, userPrompt, mockMode, {signal:options.signal,conversationHistory});
+      valResult = await runPlanning(signal=>validateDecomposition(decompResult,userPrompt,mockMode,{signal,conversationHistory}));
       assertRequestBudget(options.signal);
     } catch (err) {
       assertProjectMemoryCurrent();
       if(isProjectMemoryError(err))throw err;
       assertRequestBudget(options.signal);
-      console.warn('[CHLOQ] DECOMPOSITION_VALIDATOR_FAILED');
-      return fallback(`Validator error: ${err.message}`);
+      if(slice?.isSliceExpiry(err)) {
+        decompResult=intactAfterSlice();
+        valResult={valid:true,confidence:null,issues:[],validation_source:'intact_offline_policy',semantic_verdict:'unverified'};
+      } else {
+        if(err?.code==='REQUEST_CLOCK_UNAVAILABLE')throw err;
+        console.warn('[CHLOQ] DECOMPOSITION_VALIDATOR_FAILED');
+        return fallback(`Validator error: ${err.message}`);
+      }
     }
   }
   
