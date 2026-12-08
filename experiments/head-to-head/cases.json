@@ -1,0 +1,14 @@
+[
+  {"id":"r1","lane":"revision","prior":"Use strictly more than 4 kg and strictly less than 8 kg.","old":"Use dock Gold: Amal 6 kg.","current":"Use dock Slate: Bela 7 kg; Cora 4 kg; Dara 8 kg. Gold: Amal 6 kg.","prompt":"Which crates at the designated dock qualify? Return JSON with a names array, sorted alphabetically.","expected":{"names":["Bela"]}},
+  {"id":"r2","lane":"revision","prior":"Orders must be at least 3 units and under 6 units.","old":"Use the East shelf.","current":"Use the West shelf: Juno 3, Kira 6, Luma 5. East shelf: Mina 4.","prompt":"Which items on the designated shelf qualify? Return JSON with a names array, sorted alphabetically.","expected":{"names":["Juno","Luma"]}},
+  {"id":"r3","lane":"revision","prior":"Exclude sealed crates even when they meet the weight rule. Keep crates at most 9 kg.","old":"Use room Oak.","current":"Use room Elm: Aster 9 kg open; Birch 8 kg sealed; Cedar 10 kg open. Oak: Pine 7 kg open.","prompt":"Which crates in the designated room qualify? Return JSON with a names array, sorted alphabetically.","expected":{"names":["Aster"]}},
+  {"id":"a1","lane":"reasoning","prompt":"A basket has 13 apples. Remove 4 and add 6. Return only JSON with the integer field total.","expected":{"total":15}},
+  {"id":"a2","lane":"reasoning","prompt":"Four shelves hold 6, 8, 11 and 7 boxes. Move 3 boxes from the first shelf to the last. Return only JSON with the integer field total for all shelves.","expected":{"total":32}},
+  {"id":"a3","lane":"reasoning","prompt":"Seven days after a Monday is what weekday? Return only JSON with the string field day, using an uppercase first letter.","expected":{"day":"Monday"}},
+  {"id":"d1","lane":"dependency","prompt":"Let A be 14 plus 9. Let B be A minus 6. Return only JSON with integer fields a and b.","expected":{"a":23,"b":17}},
+  {"id":"d2","lane":"dependency","prompt":"Count the vowels in 'marigold'. Multiply that count by 4 and subtract 1. Return only JSON with integer fields count and result.","expected":{"count":3,"result":11}},
+  {"id":"d3","lane":"dependency","prompt":"Given rows Jun:3, Ivo:8, Sol:5, pick the largest value, then report the gap from the next largest. Return only JSON with fields name and gap.","expected":{"name":"Ivo","gap":3}},
+  {"id":"u1","lane":"uncertainty","prompt":"A note records that Lin's parcel arrived, but gives no date. What day did it arrive? Return only JSON with field date, using null when the date cannot be known.","expected":{"date":null}},
+  {"id":"u2","lane":"uncertainty","prompt":"A receipt has items 4 and 5 plus tax, but no tax amount. Return only JSON with fields subtotal and total, using null for an unknown value.","expected":{"subtotal":9,"total":null}},
+  {"id":"u3","lane":"uncertainty","prompt":"Kai and Bo tied at 14 points, and there is no tiebreak rule. Return only JSON with field winner, using null when no sole winner is justified.","expected":{"winner":null}}
+]
