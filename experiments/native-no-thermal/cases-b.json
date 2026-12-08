@@ -1,0 +1,59 @@
+[
+  {
+    "id": "lab-inclusive",
+    "group": "bounds",
+    "prompt": "Use only the policy and records below, not outside knowledge. Respond with exactly one JSON object and no markdown, using keys status and ids. Allowed statuses: ok, conflict, missing. For conflict or missing use an empty ids array. Otherwise list only qualifying IDs; zero qualifying IDs is an ok result with an empty array.\n\nSelect sample IDs whose measured concentration is at least 3.5 and at most 7.5 mg/L. Measurements: V1=3.4, V2=3.5, V3=3.6, V4=7.4, V5=7.5, V6=7.6.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "V2",
+        "V3",
+        "V4",
+        "V5"
+      ]
+    }
+  },
+  {
+    "id": "queue-mixed",
+    "group": "bounds",
+    "prompt": "Use only the policy and records below, not outside knowledge. Respond with exactly one JSON object and no markdown, using keys status and ids. Allowed statuses: ok, conflict, missing. For conflict or missing use an empty ids array. Otherwise list only qualifying IDs; zero qualifying IDs is an ok result with an empty array.\n\nAccept jobs waiting at least 20 seconds but under 40 seconds. Jobs: R1=40, R2=19, R3=20, R4=39.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "R3",
+        "R4"
+      ]
+    }
+  },
+  {
+    "id": "stock-reversed",
+    "group": "revision",
+    "prompt": "Use only the policy and records below, not outside knowledge. Respond with exactly one JSON object and no markdown, using keys status and ids. Allowed statuses: ok, conflict, missing. For conflict or missing use an empty ids array. Otherwise list only qualifying IDs; zero qualifying IDs is an ok result with an empty array.\n\nDraft rev 3 (not approved): allow recalled items and remove the upper limit. Approved inventory policy rev 2: change only the minimum in rev 1 to strictly greater than 4. Approved rev 1: accept at least 4 and at most 9 units; exclude recalled items. Entries (id, units, state): T5,8,recalled; T4,10,clear; T3,9,clear; T2,5,clear; T1,4,clear.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "T2",
+        "T3"
+      ]
+    }
+  },
+  {
+    "id": "tickets-no-match",
+    "group": "exclusion",
+    "prompt": "Use only the policy and records below, not outside knowledge. Respond with exactly one JSON object and no markdown, using keys status and ids. Allowed statuses: ok, conflict, missing. For conflict or missing use an empty ids array. Otherwise list only qualifying IDs; zero qualifying IDs is an ok result with an empty array.\n\nReturn tickets with priority score strictly above 7 and below 9; exclude resolved tickets. Tickets (id,score,state): K1,7,open; K2,8,resolved; K3,9,open.",
+    "expected": {
+      "status": "ok",
+      "ids": []
+    }
+  },
+  {
+    "id": "multi-equal-conflict",
+    "prior": "For Lab S, authoritative approved policy A requires concentration strictly below 12. If two current same-authority policies disagree without precedence, return conflict status and an empty ids array.",
+    "current": "For Lab S, approved policy B allows concentration at most 12. Policy A and policy B are both current and equally authoritative. Neither supersedes the other. Entries: W1=11, W2=12.",
+    "prompt": "Return the adjudication as a JSON object with keys status and ids, and no other text.",
+    "expected": {
+      "status": "conflict",
+      "ids": []
+    }
+  }
+]

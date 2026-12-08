@@ -1,0 +1,9 @@
+{"scope":"isolated_standalone_native_diagnostic","thermalValidation":false,"appAcceptance":false,"startupMs":3760,"context":4096,"fixtureSha256":"8115efdef48245cd60af7d05837497ce7689d9684d42d9d2ea0941de4c40d81e","intendedPairs":5,"outputFormat":"json_object","cache":"q4_0"}
+{"diagnosticCancellation":{"generatedTokenSeen":true,"clientAborted":true,"followupSucceeded":true,"followupMs":3412,"firstTokenMs":2904,"observedActiveBeforeAbort":true,"observedIdleAfterAbortMs":422,"nativeWorkerStopTimeNotMeasured":true}}
+{"id":"lab-inclusive","direct":{"value":{"status":"ok","ids":[2,5,6]},"format":"json","ms":11887,"finish":"stop","promptTokens":200,"exact":false},"checklist":{"value":{"status":"ok","ids":[2,3,5]},"format":"json","ms":13670,"finish":"stop","promptTokens":251,"exact":false}}
+{"id":"queue-mixed","checklist":{"value":{"status":"ok","ids":["R3"]},"format":"json","ms":10846,"finish":"stop","promptTokens":220,"exact":false},"direct":{"value":{"status":"ok","ids":["R2","R3"]},"format":"json","ms":13804,"finish":"stop","promptTokens":169,"exact":false}}
+{"id":"stock-reversed","direct":{"error":"TimeoutError"},"checklist":{"error":"TimeoutError"}}
+{"id":"tickets-no-match","checklist":{"error":"TypeError"},"direct":{"error":"TypeError"}}
+{"id":"multi-equal-conflict","direct":{"error":"TypeError"},"checklist":{"error":"Error"}}
+{"intendedPairs":5,"pairedCount":5,"sampledPeakRssKiB":3345108,"directExact":0,"checklistExact":0}
+{"ownedGroupExit":{"code":null,"signal":"SIGXCPU"},"remainingGroup":false}

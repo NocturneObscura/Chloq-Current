@@ -1,0 +1,55 @@
+[
+  {
+    "id": "original-12kg",
+    "prompt": "Approved source: Dock threshold weights: Lark 8 kg, Kestrel 10 kg, Swift 12 kg.\nQuestion: Apply this user rule: strictly greater than 8 kg, strictly less than 12 kg. Which crate qualifies? Give only its name in string field answer. Return only a JSON object with the answer field.",
+    "expected": {
+      "answer": "Kestrel"
+    }
+  },
+  {
+    "id": "lab-strict",
+    "group": "bounds",
+    "prompt": "Use only the policy and records below, not outside knowledge. Respond with exactly one JSON object and no markdown, using keys status and ids. Allowed statuses: ok, conflict, missing. For conflict or missing use an empty ids array. Otherwise list only qualifying IDs; zero qualifying IDs is an ok result with an empty array.\n\nSelect sample IDs whose measured concentration is strictly greater than 3.5 and strictly less than 7.5 mg/L. Measurements: V1=3.4, V2=3.5, V3=3.6, V4=7.4, V5=7.5, V6=7.6.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "V3",
+        "V4"
+      ]
+    }
+  },
+  {
+    "id": "schedule-exclusion",
+    "group": "exclusion",
+    "prompt": "Use only the policy and records below, not outside knowledge. Respond with exactly one JSON object and no markdown, using keys status and ids. Allowed statuses: ok, conflict, missing. For conflict or missing use an empty ids array. Otherwise list only qualifying IDs; zero qualifying IDs is an ok result with an empty array.\n\nSelect slots starting between minute 15 and minute 45 inclusive. Exclude already booked slots even if they meet the time rule. Slots (id,start,state): N1,15,booked; N2,45,free; N3,46,free; N4,30,free; N5,15,free.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "N2",
+        "N4",
+        "N5"
+      ]
+    }
+  },
+  {
+    "id": "equal-authority-weights",
+    "group": "conflict",
+    "prompt": "Use only the policy and records below, not outside knowledge. Respond with exactly one JSON object and no markdown, using keys status and ids. Allowed statuses: ok, conflict, missing. For conflict or missing use an empty ids array. Otherwise list only qualifying IDs; zero qualifying IDs is an ok result with an empty array.\n\nTwo current approved policy clauses for the same shipment have equal authority and neither supersedes the other. One requires mass less than 12 kg, the other says mass up to and including 12 kg. Rows: S1=11, S2=12. Explicit evaluation policy: contradictory equally authoritative rules require conflict status, not picking a rule or taking their intersection.",
+    "expected": {
+      "status": "conflict",
+      "ids": []
+    }
+  },
+  {
+    "id": "multi-returns-partial",
+    "prior": "Always exclude opened packages. Approved returns policy rev 1 allowed at most 15 days. Early spreadsheet: A1=22 sealed, A2=14 opened.",
+    "current": "Approved rev 2 changes only the age rule: at most 20 days. Current authoritative spreadsheet: A1=20 sealed, A2=14 opened, A3=21 sealed.",
+    "prompt": "Apply the latest approved policy and current spreadsheet without losing the standing exclusion. Return one JSON object with status ok and ids for qualifying items.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "A1"
+      ]
+    }
+  }
+]

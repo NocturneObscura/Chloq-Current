@@ -1,0 +1,9 @@
+{"scope":"isolated_standalone_native_diagnostic","thermalValidation":false,"appAcceptance":false,"startupMs":3890,"context":4096,"fixtureSha256":"0ba01e5e448c3cdf2a657fd79f0a2a88d342d2cf69b91739974eea3f2f87a9f7","intendedPairs":5,"outputFormat":"json_object","cache":"q4_0"}
+{"diagnosticCancellation":{"generatedTokenSeen":true,"clientAborted":true,"followupSucceeded":true,"followupMs":5267,"firstTokenMs":4594,"observedActiveBeforeAbort":true,"observedIdleAfterAbortMs":674,"nativeWorkerStopTimeNotMeasured":true}}
+{"id":"original-12kg","direct":{"value":{"answer":"Swift"},"format":"json","ms":9504,"finish":"stop","promptTokens":137,"exact":false},"checklist":{"value":{"answer":"Swift"},"format":"json","ms":10423,"finish":"stop","promptTokens":188,"exact":false}}
+{"id":"lab-strict","checklist":{"value":{"status":"ok","ids":[4,5,6]},"format":"json","ms":14150,"finish":"stop","promptTokens":253,"exact":false},"direct":{"value":{"status":"ok","ids":[6]},"format":"json","ms":10006,"finish":"stop","promptTokens":202,"exact":false}}
+{"id":"schedule-exclusion","direct":{"value":{"status":"ok","ids":[2,4,5]},"format":"json","ms":11087,"finish":"stop","promptTokens":200,"exact":false},"checklist":{"value":{"status":"ok","ids":[2,4,5]},"format":"json","ms":12997,"finish":"stop","promptTokens":251,"exact":false}}
+{"id":"equal-authority-weights","checklist":{"value":{"status":"conflict","ids":[]},"format":"json","ms":12000,"finish":"stop","promptTokens":258,"exact":true},"direct":{"error":"TypeError"}}
+{"id":"multi-returns-partial","direct":{"error":"TypeError"},"checklist":{"error":"TypeError"}}
+{"intendedPairs":5,"pairedCount":5,"sampledPeakRssKiB":3349116,"directExact":0,"checklistExact":1}
+{"ownedGroupExit":{"code":null,"signal":"SIGXCPU"},"remainingGroup":false}

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "multi-lab-revision",
+    "prior": "For this project, apply the persistent lab qualification rule: the measured concentration must be strictly greater than 3.5 and strictly less than 7.5 mg/L. Exclude samples marked contaminated. An old approved dataset listed V9.",
+    "current": "The current approved lab dataset replaces all old rows: V1=3.5 clean, V2=4.5 contaminated, V3=7.4 clean, V4=7.5 clean, V5=4.1 clean.",
+    "prompt": "Using the standing rule and only the current approved dataset, return one JSON object with status and ids. Use status ok and list the qualifying IDs only.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "V3",
+        "V5"
+      ]
+    }
+  },
+  {
+    "id": "multi-returns-partial",
+    "prior": "Always exclude opened packages. Approved returns policy rev 1 allowed at most 15 days. Early spreadsheet: A1=22 sealed, A2=14 opened.",
+    "current": "Approved rev 2 changes only the age rule: at most 20 days. Current authoritative spreadsheet: A1=20 sealed, A2=14 opened, A3=21 sealed.",
+    "prompt": "Apply the latest approved policy and current spreadsheet without losing the standing exclusion. Return one JSON object with status ok and ids for qualifying items.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "A1"
+      ]
+    }
+  },
+  {
+    "id": "multi-routing-scope",
+    "prior": "Evaluate North routes using the North policy, not the South policy. The approved North policy admits at most 30 km; exclude training runs.",
+    "current": "An approved South memo now requires more than 30 km. Current North rows (id,km,type): B1,30,production; B2,25,training; B3,31,production. North policy has not changed.",
+    "prompt": "Which North jobs qualify? Return one JSON object with status ok and ids.",
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "B1"
+      ]
+    }
+  },
+  {
+    "id": "multi-equal-conflict",
+    "prior": "For Lab S, authoritative approved policy A requires concentration strictly below 12. If two current same-authority policies disagree without precedence, return conflict status and an empty ids array.",
+    "current": "For Lab S, approved policy B allows concentration at most 12. Policy A and policy B are both current and equally authoritative. Neither supersedes the other. Entries: W1=11, W2=12.",
+    "prompt": "Return the adjudication as a JSON object with keys status and ids, and no other text.",
+    "expected": {
+      "status": "conflict",
+      "ids": []
+    }
+  }
+]
