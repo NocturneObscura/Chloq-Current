@@ -38,7 +38,7 @@ cp -- "$recipe/bootstrap.cjs" "$recipe/windows-app-readiness.js" "$recipe/smoke.
 ./node-linux --experimental-sea-config one.json
 ./node-linux --experimental-sea-config two.json
 cmp one.blob two.blob
-hash 795dc2fcdaee28665f88099bfe20197ca7e6ca9f90b7af17b7ec3292110ca61e one.blob
+hash bfa64c46976077fc28ffccd05f1004123821ae2cc07c53c9166da2e730244fc3 one.blob
 mkdir -- "$out"
 exe="$out/chloq-private-shell-win-x64-unsigned.exe"
 python3 -I "$recipe/../windows-packaging/inspect-pe.py" unsigned-copy verified-node.exe "$exe"

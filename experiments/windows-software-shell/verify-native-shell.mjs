@@ -93,8 +93,11 @@ try {
   const local=await request('/api/execute-task',{taskId:1,description:'hello',hub:'local',selected_model:'local:greeting-rule',outboundPermissions:{cloud:false,web:false}});
   assert.equal(local.status,200); assert.equal((await local.json()).llm_inference,false);
 
-  fixture.child.stdin.end();
-  assert.deepEqual(await waitClose(fixture),{code:0,signal:null});
+  fixture.child.stdin.write('S');
+  const ended = await waitClose(fixture);
+  assert.ok(ended, JSON.stringify({phase:'stop-timeout', stdout:fixture.stdout(),stderr:fixture.stderr()}));
+  assert.deepEqual(ended,{code:0,signal:null});
+  assert.match(fixture.stdout(),/"event":"private_shell_stop","reason":"explicit"/);
   assert.deepEqual(stages(),initial);
   await assert.rejects(request('/'));
   console.log(JSON.stringify({scope:'software-shell-only',platform:'win32',appStartedFromExe:true,

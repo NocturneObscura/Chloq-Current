@@ -91,7 +91,23 @@ async function run() {
     process.stdout.write(JSON.stringify({event:'private_shell_preflight',mode:'software_only',baseRevision,readinessCommit,host:'127.0.0.1',inference:false})+'\n');
     // Import the real on-disk ESM entrypoint. Never spawn process.execPath (the SEA).
     await load('backend/server.js');
-    process.stdin.once('end',()=>process.emit('SIGTERM'));
+    let stopSeen=false;
+    // This diagnostic takes Stop only over its inherited private stdin.
+    // Do not rely on transport EOF for an explicit Windows Stop.
+    const stop = reason => {
+      if(stopSeen)return;
+      stopSeen=true;
+      process.stdout.write(JSON.stringify({event:'private_shell_stop',reason})+'\n');
+      process.stdin.pause();
+      process.stdin.destroy();
+      process.emit('SIGTERM');
+    };
+    process.stdin.on('data',chunk=>{
+      if(Buffer.isBuffer(chunk)&&chunk.length===1&&chunk[0]===83)stop('explicit');
+      else stop('invalid-control');
+    });
+    process.stdin.once('end',()=>stop('eof'));
+    process.stdin.once('error',()=>stop('transport-error'));
     process.stdin.resume();
   }catch(error){cleanup();throw error;}
 }

@@ -36,8 +36,9 @@ try {
   const hello=await get('/api/execute-task',{taskId:1,description:'hello',hub:'local',selected_model:'local:greeting-rule',outboundPermissions:{cloud:false,web:false}});
   assert.equal(hello.status,200);assert.equal((await hello.json()).llm_inference,false);
   assert.equal(fs.readdirSync(path.join(home,'stage-parent')).length,1);
-  child.stdin.end();
+  child.stdin.write('S');
   assert.equal(await Promise.race([exit,sleep(4000,'timeout',{ref:false})]),0);
+  assert.match(log,/\"event\":\"private_shell_stop\",\"reason\":\"explicit\"/);
   assert.deepEqual(fs.readdirSync(path.join(home,'stage-parent')),[]);
-  console.log('Linux source controls passed: loopback UI, local-only denial, explicit cloud grant denial, deterministic local hello, EOF cleanup.');
+  console.log('Linux source controls passed: loopback UI, local-only denial, explicit cloud grant denial, deterministic local hello, explicit private-pipe Stop cleanup.');
 } finally { if(child.exitCode===null)child.kill('SIGKILL'); }
