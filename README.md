@@ -4,6 +4,30 @@ CHLOQ decomposes a prompt into tasks, chooses local or cloud execution, and comb
 
 The repository root is the active checkout. `CHLOQ 3.0/chloq/` mirrors this version; `CHloq 2.0/chloq/` and the historical root modules preserve earlier work. The active implementations live in `backend/` and `frontend/`.
 
+## Run the browser app
+
+From the active repository root, use [Node.js 24 LTS](https://nodejs.org/en/about/previous-releases):
+
+```sh
+npm run check:web
+npm start
+```
+
+Open http://127.0.0.1:3000 in a browser on the same computer. Stop the app
+with Ctrl+C in that terminal. The app has no npm runtime dependencies, so
+you do not need `npm install` to run it. No EXE, installer, or hosted server
+is required. If the port is in use, set the `CHLOQ_PORT` environment
+variable to another free local port and open the address shown at startup.
+
+This starts the **local browser app**, not a publicly hosted service.
+Choose **Local only** to deny web search and cloud fallback for a request.
+For a software-only check, send **Hello** in a fresh conversation: the reply
+comes from the built-in local greeting, not an AI model. Real local answers
+need a separately verified runtime/model and supported host; see **Model
+setup** below. A browser shell running on Windows does not qualify native
+Windows inference or durable note storage. Keep the backend on loopback;
+do not expose it through port forwarding or a public reverse proxy.
+
 ## Canonical engineering references
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) (current components and request flow),
@@ -13,7 +37,7 @@ Start with [ARCHITECTURE.md](ARCHITECTURE.md) (current components and request fl
 `npm run docs:check` checks reference/module coverage and reviewed source drift;
 `npm test` runs this gate first. See [docs/DOCUMENTATION_POLICY.md](docs/DOCUMENTATION_POLICY.md).
 
-## Run
+## Model setup
 
 Requires Node 18.19 or newer, Bash, curl, flock, and a llama.cpp executable supporting `serve`. On Linux, the default is `.local/bin/llama` under the current user's home. Set `CHLOQ_LLAMA_BIN` to an absolute path to a reviewed executable if it lives elsewhere. This lookup does not enable Windows native inference.
 

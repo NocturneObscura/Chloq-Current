@@ -80,6 +80,32 @@ with tempfile.TemporaryDirectory(prefix="chloq-keyboard-live-") as home:
                 print("Chromium: IME confirmation and holds did not send; plain Enter sent once")
             finally:
                 page.close()
+            for width in [360, 1200]:
+                page = browser.new_page(viewport={"width": width, "height": 760})
+                try:
+                    outside = []
+                    def local_only_route(route):
+                        if route.request.url.startswith(base + "/"):
+                            return route.continue_()
+                        outside.append(route.request.url)
+                        route.abort()
+                    page.route("**/*", local_only_route)
+                    page.goto(base + "/", wait_until="load")
+                    page.locator("#execution-mode-select").select_option("local")
+                    prompt = page.locator("#prompt-input")
+                    prompt.fill("Hello")
+                    with page.expect_response(base + "/api/execute-task") as greeting:
+                        page.get_by_role("button", name="Send message").click()
+                    assert greeting.value.status == 200
+                    result = greeting.value.json()
+                    assert result["model_used"] == "local:greeting-rule"
+                    assert result["llm_inference"] is False
+                    expect(page.locator("#chat-log")).to_contain_text("Hey! What would you like to work on?")
+                    expect(prompt).to_have_value("")
+                    assert not outside
+                    print(f"Chromium {width}px: Local only greeting rendered from real server, no outside browser requests")
+                finally:
+                    page.close()
             browser.close()
     finally:
         app.terminate()

@@ -5,6 +5,7 @@
   "main": "backend/server.js",
   "scripts": {
     "start": "node backend/server.js",
+    "check:web": "node scripts/smoke_app.mjs",
     "doctor": "node scripts/doctor.mjs",
     "start:tools": "CHLOQ_ARCHITECTURE_V2=1 node backend/server.js",
     "docs:check": "node scripts/check_documentation.mjs",
