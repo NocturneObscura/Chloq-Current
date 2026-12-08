@@ -86,8 +86,14 @@ export function collectReadiness({registry,config={},projectRoot,tier='3B',profi
   const nodeSupported=!!version&&(Number(version[1])>18||(Number(version[1])===18&&Number(version[2])>=19));
   report.checks.push({id:'node',status:nodeSupported?'present':'unavailable',reason:nodeSupported?null:'UNSUPPORTED_NODE',
     remediation:'Use a supported Node.js version; current source requires at least18.19.'});
-  report.checks.push({id:'platform',status:platform==='linux'?'supported':'unavailable',reason:platform==='linux'?null:'UNSUPPORTED_PLATFORM',
-    remediation:'The current local release target is Linux.'});
+  // Experimental software-shell prerequisites only; native Windows launch and
+  // termination remain unavailable. Do not widen the local inference profile.
+  const windowsAppShell=platform==='win32'&&profile==='app'&&env?.CHLOQ_EXPERIMENT_WINDOWS_APP_SHELL==='1';
+  const platformAvailable=platform==='linux'||windowsAppShell;
+  report.checks.push({id:'platform',status:platformAvailable?'supported':'unavailable',
+    reason:platformAvailable?null:'UNSUPPORTED_PLATFORM',
+    remediation:windowsAppShell?'Experimental Windows software shell only; native inference is not qualified.'
+      :'The current local release target is Linux.'});
   if(profile==='local')report.checks.push({id:'native_process_control',
     status:nativeRuntimeSupport?.supported===true?'present':'unavailable',
     reason:nativeRuntimeSupport?.supported===true?null:'NATIVE_PROCESS_CONTROL_UNAVAILABLE',
@@ -119,6 +125,6 @@ export function collectReadiness({registry,config={},projectRoot,tier='3B',profi
     remediation:'Execution must recheck actual hardware, reservations, context and ownership; this cold estimate acquires no capacity.'});
   report.checks.push({id:'qualification',status:'not_checked',reason:'QUALIFICATION_NOT_CHECKED',
     remediation:'Artifact presence and absence of a negative hold do not qualify model roles or the runtime.'});
-  if(profile==='app'&&nodeSupported&&platform==='linux') {report.ready=true;report.exitCode=0;}
+  if(profile==='app'&&nodeSupported&&platformAvailable) {report.ready=true;report.exitCode=0;}
   return report;
 }

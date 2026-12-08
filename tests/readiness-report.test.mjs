@@ -145,3 +145,26 @@ test('oversized and non-executable runtime files never reach identity reading',t
   assert.equal(f.report({identifyRuntime:()=>{reads++;return 'a'.repeat(64);}}).runtime.state,'unavailable');
   assert.equal(reads,0);
 });
+
+test('opt-in Windows shell prerequisites never imply native inference readiness',t=>{
+  const f=fixture(t), app={platform:'win32',profile:'app',metrics:{}};
+  const env={CHLOQ_EXPERIMENT_WINDOWS_APP_SHELL:'1'};
+  assert.equal(f.report(app).ready,false);
+  assert.equal(f.report({...app,env:{CHLOQ_EXPERIMENT_WINDOWS_APP_SHELL:'true'}}).ready,false);
+  const result=f.report({...app,env});
+  assert.equal(result.ready,true);
+  assert.equal(result.exitCode,0);
+  assert.equal(result.scope,'application_prerequisites_only');
+  assert.equal(result.localInferenceReady,false);
+  assert.equal(result.reservationAcquired,false);
+  assert.equal(result.runtime.qualification,'not_checked');
+  assert.equal(result.model.integrity,'not_checked');
+  assert.equal(result.hardware.reason,'TEMPERATURE_UNAVAILABLE');
+  const local=f.report({...app,profile:'local',env});
+  assert.equal(local.ready,false);
+  assert.equal(local.localInferenceReady,false);
+  assert.equal(local.checks.find(c=>c.id==='native_process_control').reason,'NATIVE_PROCESS_CONTROL_UNAVAILABLE');
+  assert.equal(f.report({...app,env,platform:'darwin'}).ready,false);
+  assert.equal(f.report({...app,env,nodeVersion:'18.18.0'}).ready,false);
+  assert.equal(f.report({...app,env,host:'0.0.0.0'}).configuration.reason,'UNSUPPORTED_LISTENER');
+});

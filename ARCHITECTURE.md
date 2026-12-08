@@ -651,6 +651,9 @@ include1200MiB plus64MiB owner allowance and give swap zero credit, but actual
 runtime reservations/context/ownership/hardware checks still decide execution.
 The default local scope never declares inference ready from observations alone.
 `--profile app` has the narrower Linux/Node/configuration-prerequisites scope.
+On the private packaging experiment, `CHLOQ_EXPERIMENT_WINDOWS_APP_SHELL=1`
+admits this same software-only observation on Windows, not a native launch,
+model qualification, wider listener, or Windows installation privilege.
 Asset locations reviewed2026-11-03 use the pure
 [backend/modelAssets.js](backend/modelAssets.js) resolver. Present nonempty absolute
 `CHLOQ_MODEL_DIR` replaces exactly the manifest's models/ prefix;
