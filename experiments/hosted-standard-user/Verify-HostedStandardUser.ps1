@@ -54,8 +54,10 @@ function Assert-StandardUser {
   }
 }
 function Invoke-VerificationChild {
+  $childPhase='identity'
   try {
     Assert-StandardUser
+    $childPhase='artifact'
     $programData=[Environment]::GetFolderPath('CommonApplicationData')
     if ((Split-Path -Parent $PSScriptRoot) -ine $programData -or (Split-Path -Leaf $PSScriptRoot) -cnotmatch '^CHLOQStd-[a-f0-9]{32}$') {
       throw 'FIXTURE_STAGE_LOCATION_REFUSED'
@@ -65,6 +67,7 @@ function Invoke-VerificationChild {
     $h=Assert-RegularInput (Join-Path $PSScriptRoot 'Verify-ChloqSoftwareShell.ps1') $pin.Harness
     # The parent creates this read-only gate only after holding this exact
     # PowerShell process in a private kill-on-close Windows job.
+    $childPhase='job-gate'
     $gate=Join-Path $PSScriptRoot 'owner-job-confirmed'
     $clock=[Diagnostics.Stopwatch]::StartNew()
     while (-not (Test-Path -LiteralPath $gate -PathType Leaf) -and $clock.ElapsedMilliseconds -lt 12000) {
@@ -77,6 +80,7 @@ function Invoke-VerificationChild {
       ExpectedFrontendBytes=$pin.FrontendBytes;ExpectedSourceRevision=$pin.Source;
       Manifest=$m;ExpectedManifestSha256=$pin.Manifest;HostedServerComparison=$true}
     for ($i=1;$i -le 2;$i++) {
+      $childPhase='app-cycle-'+$i
       $receipts=@(& $h @argsForCheck)
       if ($receipts.Count -ne 1) { throw 'FIXTURE_UNEXPECTED_HARNESS_RECEIPTS' }
       $proof=ConvertFrom-Json -InputObject ([string]$receipts[0])
@@ -96,7 +100,9 @@ function Invoke-VerificationChild {
       ConvertTo-Json -Compress
     exit 0
   } catch {
-    [Console]::Error.WriteLine('STANDARD_USER_CHILD_REFUSED')
+    $reason='UNCLASSIFIED'
+    if ($_.Exception.Message -cmatch '^(FIXTURE_(?:NOT_EXACT_STANDARD_USER|INHERITED_RUNNER_AUTH|TOKEN_NOT_MEDIUM_STANDARD_USER|PROFILE_NOT_ORDINARY|PROFILE_NOT_OWNED|INPUT_HASH_MISMATCH|STAGE_LOCATION_REFUSED|OWNER_JOB_NOT_CONFIRMED|UNEXPECTED_HARNESS_RECEIPTS|HARNESS_SCOPE_MISMATCH|HARNESS_REQUIRED_CHECK_MISSING))$') { $reason=$Matches[1] }
+    [Console]::Error.WriteLine('STANDARD_USER_CHILD_REFUSED '+$childPhase+' '+$reason)
     exit 1
   }
 }
@@ -222,6 +228,7 @@ $usersSid=[Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
 $adminsSid=[Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
 $job=[IntPtr]::Zero; $launch=$null; $fixtureSid=$null; $password=$null
 $ownedDirectory=$false; $attached=$false; $passed=$false; $cleanup=$true; $phase='provision'
+$cleanupReason='none'
 try {
   if (Get-LocalUser -Name $name -ErrorAction SilentlyContinue) { throw 'FIXTURE_ACCOUNT_ALREADY_EXISTS' }
   $null=New-Item -Path $root -ItemType Directory -ErrorAction Stop
@@ -274,6 +281,9 @@ try {
   $errTask=$launch.StandardError.ReadToEndAsync()
   if (-not $launch.WaitForExit(70000) -or -not $outTask.Wait(2000) -or -not $errTask.Wait(2000) -or
       $launch.ExitCode -ne 0 -or $outTask.Result.Length -gt 2048 -or $errTask.Result.Length -ne 0) {
+    if ($errTask.IsCompleted -and $errTask.Result -cmatch '^STANDARD_USER_CHILD_REFUSED (identity|artifact|job-gate|app-cycle-[12]) (UNCLASSIFIED|FIXTURE_[A-Z_]+)\s*$') {
+      Write-Host ('{"event":"standard_child_refusal","phase":"'+$Matches[1]+'","code":"'+$Matches[2]+'"}')
+    }
     throw 'FIXTURE_STANDARD_VERIFIER_FAILED'
   }
   $proof=ConvertFrom-Json -InputObject $outTask.Result
@@ -308,6 +318,7 @@ try {
       Disable-LocalUser -SID $fixtureSid -ErrorAction Stop
     } catch { $cleanup=$false }
   }
+  if (-not $cleanup -and $cleanupReason -eq 'none') { $cleanupReason='job-launcher-or-exact-account-disable' }
   if ($null -ne $fixtureSid -and $cleanup) {
     try {
       $entry='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\'+$fixtureSid.Value
@@ -333,7 +344,10 @@ try {
       }
       Remove-LocalUser -SID $fixtureSid -ErrorAction Stop
       if (Get-LocalUser -SID $fixtureSid -ErrorAction SilentlyContinue) { throw 'FIXTURE_ACCOUNT_DELETE_UNVERIFIED' }
-    } catch { $cleanup=$false }
+    } catch {
+      $cleanup=$false; $cleanupReason='profile-or-account-unverified'
+      if ($_.Exception.Message -cmatch '^(FIXTURE_(?:PROFILE_STILL_LOADED|CLEANUP_PROFILE_MISMATCH|PROFILE_DELETE_FAILED|PROFILE_WITHOUT_SID_RECORD|ACCOUNT_DELETE_UNVERIFIED))$') { $cleanupReason=$Matches[1] }
+    }
   }
   if ($ownedDirectory -and $cleanup) {
     try {
@@ -351,7 +365,7 @@ try {
   }
 }
 if (-not $passed -or -not $cleanup) {
-  Write-Host (ConvertTo-Json -Compress -InputObject @{event='standard_fixture_incomplete';verification=$passed;cleanup=$cleanup})
+  Write-Host (ConvertTo-Json -Compress -InputObject @{event='standard_fixture_incomplete';verification=$passed;cleanup=$cleanup;cleanupReason=$cleanupReason})
   throw 'EPHEMERAL_STANDARD_USER_FIXTURE_NOT_VERIFIED'
 }
 [ordered]@{scope='hosted-windows-server-standard-user-software-only';artifactId=$pin.Artifact;exeSha256=$pin.Exe;
