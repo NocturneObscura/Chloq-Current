@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   verify:
-    if: github.event.before == '504ee78efa92ebe244547b0b80d722e2c0597d3f'
+    if: github.event.before == '9509cfe382c09db9d710117999d1b8c03b066450'
     runs-on: windows-2025
     timeout-minutes: 4
     steps:
@@ -28,14 +28,34 @@ jobs:
           $errorPath=Join-Path $dir 'notice-stderr.txt'
           $exeSha=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           if($exeSha -cne '02c29efa1217f3cab8335f3e64c159553af97609b79f84dbb2721f3836449cbb'){throw 'Exact preview not found'}
-          $child=Start-Process -FilePath $exe -ArgumentList '--node-notices' -WorkingDirectory $dir -NoNewWindow -PassThru -RedirectStandardOutput $notice -RedirectStandardError $errorPath
+          $si=[Diagnostics.ProcessStartInfo]::new()
+          $si.FileName=$exe
+          $si.Arguments='--node-notices'
+          $si.WorkingDirectory=$dir
+          $si.UseShellExecute=$false
+          $si.CreateNoWindow=$true
+          $si.RedirectStandardInput=$true
+          $si.RedirectStandardOutput=$true
+          $si.RedirectStandardError=$true
+          $child=[Diagnostics.Process]::Start($si)
+          $bytes=[IO.MemoryStream]::new()
           try {
-            if(-not $child.WaitForExit(8000) -or $child.ExitCode -ne 0){throw 'Notice command failed'}
-            if((Get-Item -LiteralPath $errorPath).Length -ne 0){throw 'Unexpected notice stderr'}
-            $sha=(Get-FileHash -LiteralPath $notice -Algorithm SHA256).Hash.ToLowerInvariant()
-            if($sha -cne 'ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9'){throw 'Notice bytes do not match pinned upstream Windows distribution'}
-            [ordered]@{scope='preview-notice-only';artifactId=16145266651;exeSha256=$exeSha;nodeNoticeSha256=$sha;noticeBytes=(Get-Item -LiteralPath $notice).Length;upstreamBytesMatch=$true;publicClearance=$false}|ConvertTo-Json -Compress
+            $child.StandardInput.Close()
+            $stdout=$child.StandardOutput.BaseStream.CopyToAsync($bytes)
+            $stderr=$child.StandardError.ReadToEndAsync()
+            if(-not $child.WaitForExit(8000) -or -not $stdout.Wait(1000) -or -not $stderr.Wait(1000)){throw 'Notice capture timed out'}
+            if($child.ExitCode -ne 0 -or $stderr.Result.Length -ne 0){
+              $known='unclassified'
+              if($stderr.Result -match '(SHELL_[A-Z_]+|ERR_UNKNOWN_BUILTIN_MODULE|ERR_INVALID_ARG_TYPE|bad option)'){$known=$Matches[1]}
+              [ordered]@{scope='preview-notice-diagnostic';exitCode=$child.ExitCode;stdoutBytes=$bytes.Length;error=$known}|ConvertTo-Json -Compress
+              throw 'Notice invocation failed'
+            }
+            $hash=[Security.Cryptography.SHA256]::Create()
+            try {$sha=[BitConverter]::ToString($hash.ComputeHash($bytes.ToArray())).Replace('-','').ToLowerInvariant()}
+            finally {$hash.Dispose()}
+            if($sha -cne 'ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9'){throw 'Raw notice bytes do not match pinned upstream Windows distribution'}
+            [ordered]@{scope='preview-notice-only';artifactId=16145266651;exeSha256=$exeSha;nodeNoticeSha256=$sha;noticeBytes=$bytes.Length;upstreamBytesMatch=$true;publicClearance=$false}|ConvertTo-Json -Compress
           } finally {
             if(-not $child.HasExited){$child.Kill();$null=$child.WaitForExit(1500)}
-            $child.Dispose()
+            $child.Dispose();$bytes.Dispose()
           }
