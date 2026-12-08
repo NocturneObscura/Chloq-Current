@@ -58,6 +58,7 @@ const getMemoryStore=()=>memoryStore??=createProjectMemoryStore({onMutation:even
 const memorySnapshots=createProjectMemorySnapshots({getStore:getMemoryStore});
 const executeMemoryCommand=createProjectMemoryCommands({getStore:getMemoryStore});
 const runMemory=(context,work)=>context?withProjectMemoryContext(context,work):work();
+const issuedIntactNoteTrials=new WeakSet();
 const memoryWorkerFields=['projectMemory','memoryPolicy','memoryText','memoryNotes'];
 function rejectMemoryOverrides(payload) {
   if(memoryWorkerFields.some(key=>Object.hasOwn(payload,key)))throw new ProjectMemoryError('MEMORY_SNAPSHOT_INVALID');
@@ -419,7 +420,10 @@ const server = http.createServer(async (req, res) => {
           plan.metadata.interaction=interaction.publish(tasks.map(t=>t.id),
             {priorHistoryTaskIds:tasks.filter(t=>t.selected_model==='local:structured-tool').map(t=>t.id),graphTasks,taskDescriptors,imageTaskIds,
               finalAnswerTaskId:plan.metadata.final_answer_task_id,
-              dependencies:plan.metadata.final_answer_task_id?tasks.map(t=>t.depends_on??[]):undefined});return plan;
+              dependencies:plan.metadata.final_answer_task_id?tasks.map(t=>t.depends_on??[]):undefined});
+          if(selectingMemory&&plan.metadata.decomposition_source==='intact_local_note_trial')
+            issuedIntactNoteTrials.add(interaction.identity);
+          return plan;
         };
         if (privateMode) {
           const plan=privatePlan(userPrompt, token, await getSystemMetrics());
@@ -441,6 +445,7 @@ const server = http.createServer(async (req, res) => {
           signal:cancellation,
           conversationHistory,
           executionMode,
+          explicitLocalOnly:payload.outboundPermissions?.web===false&&payload.outboundPermissions?.cloud===false,
           mockMode:simulationOnly,
           metrics:simulationOnly?payload.metrics:undefined,
           hasImage: payload.hasImage || false,
@@ -606,7 +611,8 @@ const server = http.createServer(async (req, res) => {
         }
         // Only a server-issued sole task may execute while its demand is unknown.
         const intactOffline=authority?.soleTask===true&&isOfflineExecution()
-          &&!memoryContext&&!admittedImage&&!partialInput&&reasoning_type==='unknown'&&complexity===null;
+          &&(!memoryContext||issuedIntactNoteTrials.has(authority.identity))
+          &&!admittedImage&&!partialInput&&reasoning_type==='unknown'&&complexity===null;
         let localWorker;
         if(hub==='local') {
           try { localWorker=localWorkerModel(payload,undefined,{intactOffline}); }

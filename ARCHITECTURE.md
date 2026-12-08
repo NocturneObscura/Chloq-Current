@@ -791,6 +791,11 @@ evaluation support, not production quality certification.
 
 ## Acceptance and limitations
 
+The default-off [intact saved-note trial](experiments/intact-local-note/README.md)
+compares the existing planner with one server-bound local worker on the same
+approved revision and earlier conversation. Admission and outbound policy
+remain unchanged; mock results do not qualify the candidate for release.
+
 See [docs/LAPTOP_CORE_ACCEPTANCE_PLAN.md](docs/LAPTOP_CORE_ACCEPTANCE_PLAN.md),
 [docs/RUNTIME_RECOVERY_2026_10_08.md](docs/RUNTIME_RECOVERY_2026_10_08.md) and
 [docs/MODEL_RD_ACCEPTANCE.md](docs/MODEL_RD_ACCEPTANCE.md) for dated evidence.

@@ -9,10 +9,10 @@ import http from 'node:http';
 const base={projectId:'harbor-demo',enabled:true,privateMode:false};
 const fullBrief=('PUBLIC_MEMORY_PORT_4317. Keep deployment local; retain source revisions and ask before changing the port. ').repeat(5).slice(0,500);
 const note={text:fullBrief,approved:true,source:{label:'Public fixture',excerpt:fullBrief}};
-async function app(t) {
+async function app(t, noteIntact = false) {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'chloq-memory-execution-'));fs.mkdirSync(path.join(dir,'keys'));
   const child=spawn(process.execPath,['--import','./tests/fixtures/memory-execution-mocks.mjs','backend/server.js'],{
-    env:{...process.env,CHLOQ_HOST:'127.0.0.1',CHLOQ_PORT:'0',CHLOQ_ARCHITECTURE_V2:'1',
+    env:{...process.env,CHLOQ_HOST:'127.0.0.1',CHLOQ_PORT:'0',CHLOQ_ARCHITECTURE_V2:'1',CHLOQ_EXPERIMENT_INTACT_LOCAL_NOTE:noteIntact?'1':'0',
       CHLOQ_KEYSTORE_DIR:path.join(dir,'keys'),CHLOQ_PROJECT_MEMORY_DIR:path.join(dir,'records')},stdio:['ignore','pipe','pipe']});
   let errors='';child.stderr.on('data',chunk=>{errors+=chunk;});
   const endpoint=await new Promise((resolve,reject)=>{let output='';const timer=setTimeout(()=>reject(Error('STARTUP_TIMEOUT '+errors)),10000);
@@ -24,7 +24,7 @@ async function app(t) {
   return {post,endpoint,dir,inputs:()=>read('memory-inputs.jsonl'),audit:()=>read('request-audit.jsonl')};
 }
 async function selection(server) {
-  const saved=await server.post('project-memory/save',{...base,expectedRevision:null,note});assert.equal(saved.status,200);
+  const saved=await server.post('project-memory/save',{...base,expectedRevision:null,note});assert.equal(saved.status,200,JSON.stringify(saved.body));
   const project=saved.body.project;return {...base,revision:project.revision,noteIds:[project.notes[0].id]};
 }
 const planPayload=projectMemory=>({prompt:'Extract the public port from the approved brief.',projectMemory});
@@ -75,7 +75,7 @@ test('memory planning failures, web and cloud routing never create a cloud-permi
 
 test('whole-reference overflow preserves its precise refusal and releases the unpublished snapshot',async t=>{
   const server=await app(t),text='Public source '+ 'x'.repeat(850);
-  const saved=await server.post('project-memory/save',{...base,expectedRevision:null,note:{...note,text,source:{label:'Public fixture',excerpt:'Public short source excerpt'}}});assert.equal(saved.status,200);
+  const saved=await server.post('project-memory/save',{...base,expectedRevision:null,note:{...note,text,source:{label:'Public fixture',excerpt:'Public short source excerpt'}}});assert.equal(saved.status,200,JSON.stringify(saved.body));
   const project=saved.body.project,selected={enabled:true,projectId:base.projectId,revision:project.revision,noteIds:[project.notes[0].id]};
   const refused=await server.post('orchestrate',planPayload(selected));
   assert.equal(refused.status,413,JSON.stringify(refused.body));assert.equal(refused.body.error,'MEMORY_CONTEXT_TOO_LARGE');
@@ -128,7 +128,7 @@ test('mutation during actual context probing prevents generation and stale answe
     assert.ok(Date.now()<deadline,'Worker did not enter actual context probe');await new Promise(resolve=>setTimeout(resolve,10));
   }
   const saved=await server.post('project-memory/save',{...base,expectedRevision:selected.revision,note:{...note,id:selected.noteIds[0],text:'PUBLIC_CORRECTED_PORT_5328'}});
-  assert.equal(saved.status,200);fs.writeFileSync(path.join(server.dir,'keys','probe-release'),'public');
+  assert.equal(saved.status,200,JSON.stringify(saved.body));fs.writeFileSync(path.join(server.dir,'keys','probe-release'),'public');
   const stopped=await worker;assert.equal(stopped.status,409,JSON.stringify(stopped.body));
   assert.equal(server.inputs().filter(input=>input.target.endsWith('/v1/chat/completions')).length,before);
   assert.equal(stopped.body.error,'MEMORY_SNAPSHOT_STALE');
@@ -165,4 +165,50 @@ test('chunk-split UTF8 prompt is preserved and malformed execution bytes refuse 
     const r=await fetch(server.endpoint+'/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:bytes});assert.equal(r.status,400);
   }
   assert.equal(server.inputs().length,before);
+});
+
+test('opt-in intact note path sends only the unchanged request, earlier rule and current saved revision to one worker',async t=>{
+  const server=await app(t,true),old=await selection(server);
+  const latestText='PUBLIC_LATEST_INDIGO: Fern 10 kg, Lark 8 kg.';
+  const revised=await server.post('project-memory/save',{...base,expectedRevision:old.revision,
+    note:{...note,id:old.noteIds[0],text:latestText,source:{label:'Public revised fixture',excerpt:latestText}}});
+  assert.equal(revised.status,200,JSON.stringify(revised.body));
+  const projectMemory={enabled:true,projectId:old.projectId,revision:revised.body.project.revision,noteIds:old.noteIds};
+  const prompt='  Which crates at Indigo qualify?  ';
+  const rule='Include only weights strictly more than 8 kg and less than 12 kg.';
+  const conversationHistory=[{role:'user',content:rule},{role:'assistant',content:'Understood.'}];
+  const outboundPermissions={web:false,cloud:false};
+  const planned=await server.post('orchestrate',{prompt,projectMemory,conversationHistory,outboundPermissions});
+  assert.equal(planned.status,200,JSON.stringify(planned.body));
+  assert.equal(planned.body.metadata.decomposition_source,'intact_local_note_trial');
+  assert.equal(planned.body.decomposition.tasks.length,1);
+  assert.equal(planned.body.decomposition.tasks[0].description,prompt);
+  assert.equal(planned.body.metadata.project_memory.revision,projectMemory.revision);
+  assert.equal(server.inputs().length,0,'planning must not touch the model');
+  const pending=[...conversationHistory,{role:'user',content:prompt}];
+  const task=taskPayload(planned.body);
+  const dropped=await server.post('execute-task',{...task,conversationHistory:pending.slice(1)});
+  assert.equal(dropped.status,403);assert.equal(dropped.body.error,'INTERACTION_CONTEXT_MISMATCH');
+  assert.equal(server.inputs().length,0);
+  const completed=await server.post('execute-task',{...task,conversationHistory:pending});
+  assert.equal(completed.status,200,JSON.stringify(completed.body));
+  assert.equal(completed.body.execution_status,'completed');
+  assert.equal(completed.body.project_memory.revision,projectMemory.revision);
+  const generations=server.inputs().filter(row=>row.target.endsWith('/v1/chat/completions'));
+  assert.equal(generations.length,1);
+  const template=server.inputs().filter(row=>row.target.endsWith('/apply-template'));
+  assert.equal(template.length,1);
+  assert.deepEqual(template[0].messages,generations[0].messages);
+  assert.equal(generations[0].messages.filter(m=>m.role==='user'&&m.content===rule).length,1);
+  assert.ok(generations[0].messages.at(-1).content.includes(latestText));
+  assert.ok(generations[0].messages.at(-1).content.endsWith(prompt));
+  assert.equal(JSON.stringify(generations).includes(fullBrief),false);
+  assert.equal(server.audit().some(row=>row.url==='CREDENTIAL_RESOLUTION_ATTEMPT'||row.url.startsWith('https:')),false);
+
+  const normal=await server.post('orchestrate',{prompt:'Extract public crate names.',projectMemory});
+  assert.equal(normal.status,200);
+  assert.notEqual(normal.body.metadata.decomposition_source,'intact_local_note_trial');
+  const search=await server.post('orchestrate',{prompt:'Search the web for current crate prices.',projectMemory,outboundPermissions});
+  assert.equal(search.status,400);
+  assert.equal(search.body.error,'MEMORY_CONTEXT_UNSUPPORTED');
 });

@@ -20,7 +20,7 @@ import { parsePowerTask } from './exactTools.js';
 import { explainRouting } from './routingTrace.js';
 import { planStructuredTool } from './structuredToolPlanner.js';
 import {bindOriginalAnswerTask,validationRequiresIntactFallback} from './validationPolicy.js';
-import {explicitlyRequestsWebSearch} from './webSearch.js';
+import {explicitlyRequestsWebSearch,taskNeedsWebSearch} from './webSearch.js';
 
 const config = getConfig();
 
@@ -94,7 +94,16 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   const structuredTool = !memory && !conversationHistory.length && process.env.CHLOQ_ARCHITECTURE_V2 === '1' && !options.hasImage && planStructuredTool(userPrompt,
     { physicsEnabled: process.env.CHLOQ_PHYSICS_TOOLS === '1' });
   const greetingOnly = !memory && !conversationHistory.length && !options.hasImage && isGreetingOnly(userPrompt);
-  if (structuredTool) {
+  // Default-off A/B arm: use the admitted revision and original turn directly.
+  const intactNoteTrial=memory && process.env.CHLOQ_EXPERIMENT_INTACT_LOCAL_NOTE==='1'
+    && options.explicitLocalOnly===true && isOfflineExecution() && !isPrivateExecution()
+    && executionMode==='balanced' && !mockMode && options.simulatedComplexity===undefined && !options.hasImage;
+  if(intactNoteTrial&&taskNeedsWebSearch({description:userPrompt,reasoning_type:'unknown'}))
+    throw new ProjectMemoryError('MEMORY_CONTEXT_UNSUPPORTED');
+  if (intactNoteTrial) {
+    decompResult={tasks:[{id:1,description:userPrompt,complexity:null,reasoning_type:'unknown',needs_web:false,depends_on:[]}],
+      decomposition_source:'intact_local_note_trial',confidence_is_calibrated:false};
+  } else if (structuredTool) {
     decompResult = { tasks: [{ id: 1, description: userPrompt, complexity: 0, reasoning_type: 'structured_tool', needs_web: false, depends_on: [] }],
       decomposition_source: 'bounded_structured_parser', confidence_is_calibrated: false };
   } else if (powerTool) {
@@ -141,8 +150,8 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   // 3. Call Model 2 to validate decomposition
   let valResult = { valid: true, confidence: null, issues: [],
     validation_source: 'bounded_parser_or_simulation', semantic_verdict: 'unverified' };
-  if(decompResult.decomposition_source==='intact_offline_policy') {
-    valResult.validation_source = 'intact_offline_policy';
+  if(intactNoteTrial || decompResult.decomposition_source==='intact_offline_policy') {
+    valResult.validation_source = decompResult.decomposition_source;
   } else if (!structuredTool && !greetingOnly && !powerTool && options.simulatedComplexity === undefined) {
     try {
       valResult = await validateDecomposition(decompResult, userPrompt, mockMode, {signal:options.signal,conversationHistory});
@@ -278,7 +287,7 @@ async function orchestrateWithinPolicy(userPrompt, options) {
       timestamp: Date.now(),
       original_prompt: userPrompt,
       algorithm_used: "CHLOQ Dynamic Router",
-      validation_passed: true,
+      validation_passed: !intactNoteTrial,
       validation_scope: valResult.validation_source,
       semantic_verdict: valResult.semantic_verdict,
       validation_confidence: valResult.confidence,

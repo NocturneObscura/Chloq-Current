@@ -1,0 +1,20 @@
+name: Intact saved-note trial
+on:
+  push:
+    branches: [experiment/intact-local-note-dec8]
+    paths: [.github/workflows/intact-local-note-trial.yml]
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify local-note policy with synthetic model transport
+        run: |
+          node --version
+          npm run docs:check
+          node --test tests/intact-note-policy.test.mjs tests/project-memory-execution-http.test.mjs tests/project-memory-invocation.test.mjs
