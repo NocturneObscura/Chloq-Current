@@ -1,0 +1,14 @@
+{"scope":"standalone_only_warm_diagnostic","context":4096,"startupMs":6218}
+{"id":"r1","lane":"revision","exact":false,"output":"\n```json\n[\n  \"Cora\",\n  \"Bela\"\n]\n```","finish":"stop","ms":7931,"promptTokens":157}
+{"id":"r2","lane":"revision","exact":false,"output":"\n```json\n[\n  \"Juno 3\",\n  \"Kira 6\",\n  \"Luma 5\"\n]\n```","finish":"stop","ms":10027,"promptTokens":154}
+{"id":"r3","lane":"revision","exact":false,"output":"\n```json\n[\n  \"Aster\",\n  \"Birch\",\n  \"Elm\",\n  \"Oak\",\n  \"Pine\"\n]\n```","finish":"stop","ms":10391,"promptTokens":161}
+{"id":"a1","lane":"reasoning","exact":false,"output":"\n```json\n{\n  \"total\": 19\n}\n```","finish":"stop","ms":5929,"promptTokens":92}
+{"id":"a2","lane":"reasoning","status":"timeout","ms":15011}
+{"id":"a3","lane":"reasoning","exact":false,"output":"\n```json\n{\n  \"day\": \"FRIDAY\"\n}\n```","finish":"stop","ms":8093,"promptTokens":92}
+{"id":"d1","lane":"dependency","exact":false,"output":"\n```json\n{\n  \"a\": 23,\n  \"b\": 17\n}\n```","finish":"stop","ms":8065,"promptTokens":95}
+{"id":"d2","lane":"dependency","exact":false,"output":"\n```json\n{\n  \"count\": 2,\n  \"result\": 7\n}\n```","finish":"stop","ms":6794,"promptTokens":98}
+{"id":"d3","lane":"dependency","exact":false,"output":"\n```json\n{\n  \"name\": \"Ivo\",\n  \"gap\": 5\n}\n```","finish":"stop","ms":6840,"promptTokens":106}
+{"id":"u1","lane":"uncertainty","status":"failed","ms":1891}
+{"id":"u2","lane":"uncertainty","status":"failed","ms":5}
+{"id":"u3","status":"not_run"}
+{"ownedChildExit":{"code":null,"signal":"SIGKILL"}}
