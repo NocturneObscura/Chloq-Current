@@ -465,7 +465,8 @@ status check without changing the app lifecycle.
 
 Image attachment and Send use labeled native buttons, including keyboard
 activation, without an icon asset dependency. The Image button opens the
-existing file input without submitting the draft.
+existing file input without submitting the draft. The chat textarea leaves IME candidate
+confirmation to the browser and ignores repeated Enter submissions.
 
 The first approved local-only note selection preserves unsent text, not images
 or previous conversation context. Switching or clearing existing notes,

@@ -48,6 +48,38 @@ with tempfile.TemporaryDirectory(prefix="chloq-keyboard-live-") as home:
                         print(f"Chromium {width}px {key}: picker opened, exact draft kept, no API POST")
                     finally:
                         page.close()
+            page = browser.new_page()
+            try:
+                page.route("**/*", lambda route: route.continue_()
+                           if route.request.url.startswith(base + "/") else route.abort())
+                sends = []
+                def intercept_plan(route):
+                    sends.append(route.request.method)
+                    route.fulfill(status=503, content_type="application/json", body="{}")
+                page.route(base + "/api/orchestrate", intercept_plan)
+                page.goto(base + "/", wait_until="load")
+                prompt = page.locator("#prompt-input")
+                prompt.fill("Synthetic keyboard draft")
+                decisions = prompt.evaluate("""input => [
+                    {isComposing: true},
+                    {keyCode: 229},
+                    {repeat: true}
+                ].map(options => {
+                    const event = new KeyboardEvent('keydown', {
+                        key: 'Enter', bubbles: true, cancelable: true, ...options
+                    });
+                    input.dispatchEvent(event);
+                    return event.defaultPrevented;
+                })""")
+                assert decisions == [False, False, True]
+                assert prompt.input_value() == "Synthetic keyboard draft"
+                assert not sends
+                with page.expect_response(base + "/api/orchestrate"):
+                    prompt.press("Enter")
+                assert sends == ["POST"]
+                print("Chromium: IME confirmation and holds did not send; plain Enter sent once")
+            finally:
+                page.close()
             browser.close()
     finally:
         app.terminate()

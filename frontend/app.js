@@ -333,9 +333,10 @@ function setupEventListeners() {
   sendButton.addEventListener('click', sendMessage);
   
   promptInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // Enter can confirm an IME candidate, including a legacy composition event.
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
-      sendMessage();
+      if (!e.repeat) sendMessage();
     }
   });
 
