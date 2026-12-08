@@ -1,7 +1,7 @@
 name: Integrated private release verification
 on:
   push:
-    branches: [experiment/browser-app-release-dec8]
+    branches: [experiment/browser-privacy-gates-dec8]
     paths:
       - 'backend/**'
       - 'frontend/**'
@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify source, hardware observations and advisory UI
-        run: node --test tests/universal-hardware-telemetry.test.mjs tests/hardware-metrics-render.test.mjs tests/device-model-capabilities.test.mjs tests/runtime-observation-platform.test.mjs tests/model-status-recovery-http.test.mjs tests/project-memory-chat.test.mjs tests/project-memory-selection.test.mjs tests/image-upload-lifecycle.test.mjs tests/direct-cloud-frontend.test.mjs tests/image-picker-controls.test.mjs tests/prompt-enter-guard.test.mjs tests/model-inventory-regular-file.test.mjs tests/project-catalog-panel.test.mjs
+        run: node --test tests/universal-hardware-telemetry.test.mjs tests/hardware-metrics-render.test.mjs tests/device-model-capabilities.test.mjs tests/runtime-observation-platform.test.mjs tests/model-status-recovery-http.test.mjs tests/project-memory-chat.test.mjs tests/project-memory-selection.test.mjs tests/image-upload-lifecycle.test.mjs tests/direct-cloud-frontend.test.mjs tests/image-picker-controls.test.mjs tests/web-frontend-root.test.mjs tests/alpha-usability.test.mjs tests/prompt-enter-guard.test.mjs tests/model-inventory-regular-file.test.mjs tests/project-catalog-panel.test.mjs
       - name: Start the integrated app, check loopback, and stop it
         run: npm run check:web
       - name: Check source shutdown during metrics and model inventory
