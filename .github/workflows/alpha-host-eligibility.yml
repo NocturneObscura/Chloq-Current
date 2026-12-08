@@ -1,0 +1,43 @@
+name: Read-only CHLOQ hosted Linux eligibility
+on:
+  push:
+    branches: [experiment/alpha-host-eligibility-dec8]
+    paths: [.github/workflows/alpha-host-eligibility.yml]
+permissions:
+  contents: read
+jobs:
+  telemetry:
+    if: github.event.before == 'a3b7e876baf48672643397bf2ab19b803f5d8fec'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb'
+          persist-credentials: false
+      - name: Observe actual CHLOQ memory and CPU thermal inputs without inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb'
+          node --input-type=module <<'JS'
+          import {getSystemMetrics} from './backend/hardwareVector.js';
+          import {observedAvailableRam,observedCpuTemperature} from './backend/admission.js';
+          import {existsSync,readdirSync,readFileSync} from 'node:fs';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const obs=[];
+          for(let i=0;i<3;i++){
+            const metrics=await getSystemMetrics({sampleCpu:false});
+            obs.push({availableMb:observedAvailableRam(metrics),temperatureC:observedCpuTemperature(metrics)});
+            await delay(250);
+          }
+          const types=(p,pat,key)=>{
+            try{return readdirSync(p).filter(x=>pat.test(x)).map(x=>{try{return readFileSync(p+'/'+x+'/'+key,'utf8').trim().slice(0,40);}catch{return null;}}).filter(Boolean);}
+            catch{return [];}
+          };
+          console.log(JSON.stringify({source:'38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb',samples:obs,cgroupV2:existsSync('/sys/fs/cgroup/cgroup.controllers'),
+            hwmonDriverNames:types('/sys/class/hwmon',/^hwmon\d+$/,'name'),
+            thermalZoneTypes:types('/sys/class/thermal',/^thermal_zone\d+$/,'type'),
+            telemetryReady:obs.every(x=>Number.isFinite(x.availableMb)&&x.availableMb>=4064&&Number.isFinite(x.temperatureC)&&x.temperatureC<85),
+            runtimeOrModelAdmitted:false,inferenceRan:false}));
+          JS
