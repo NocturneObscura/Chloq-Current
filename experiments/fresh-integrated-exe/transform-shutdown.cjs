@@ -8,7 +8,23 @@ function instrumentWindowsShellShutdown(original, expectedSha) {
     if(s.split(a).length!==2)throw Error('SHUTDOWN_DIAG_ANCHOR_MISMATCH');
     s=s.replace(a,()=>b);
   };
-  exact('let shuttingDown=false;',`const shutdownDiagnostic=process.platform==='win32'&&process.env.CHLOQ_EXPERIMENT_WINDOWS_APP_SHELL==='1';
+  exact("  if (req.method === 'GET' && req.url === '/api/metrics') {\n    try {",`  if (req.method === 'GET' && req.url === '/api/metrics') {
+    const tracked=shutdownDiagnostic&&req.headers['x-chloq-fixture-active-metrics']==='1';
+    if(tracked){
+      trackedMetrics++;
+      process.stdout.write('{"event":"private_shell_metrics_entered"}\\n');
+    }
+    try {`);
+  exact("      res.end(JSON.stringify({ error: err.message }));\n    }\n    return;\n  }\n\n  // Model files,",`      res.end(JSON.stringify({ error: err.message }));
+    } finally {
+      if(tracked)trackedMetrics--;
+    }
+    return;
+  }
+
+  // Model files,`);
+  exact('let shuttingDown=false;', `const shutdownDiagnostic=process.platform==='win32'&&process.env.CHLOQ_EXPERIMENT_WINDOWS_APP_SHELL==='1';
+let trackedMetrics=0;
 const shutdownPhase=(phase,outcome)=>{
   if(!shutdownDiagnostic)return;
   try{
@@ -16,7 +32,7 @@ const shutdownPhase=(phase,outcome)=>{
     for(const kind of process.getActiveResourcesInfo()){
       fields[Object.hasOwn(fields,kind)?kind:'Other']++;
     }
-    console.error(JSON.stringify({event:'private_shell_shutdown_phase',phase,outcome,active:fields}));
+    console.error(JSON.stringify({event:'private_shell_shutdown_phase',phase,outcome,activeMetrics:trackedMetrics,active:fields}));
   }catch{}
 };
 let shuttingDown=false;`);

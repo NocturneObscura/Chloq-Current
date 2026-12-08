@@ -300,7 +300,7 @@ try {
 $child=Start-Shell '--run-private-shell'
 $trace=[Diagnostics.Stopwatch]::StartNew()
 $phase='capture-initialization'; $stopAttempted=$false; $stageSeen=$false; $stdinCodePage=-1; $stdinPreambleSize=-1; $port=0
-$errRead=$null; $remaining=$null; $next=$null
+$errRead=$null; $remaining=$null; $next=$null; $active=$null
 $lines=New-Object 'System.Collections.Generic.List[string]'
 try {
   $stdinCodePage=$child.StandardInput.Encoding.CodePage
@@ -323,7 +323,6 @@ try {
   if (($lines -join [Environment]::NewLine) -cnotmatch ('"baseRevision":"' + $ExpectedSourceRevision + '"')) {
     throw 'EXE did not report exact approved source revision'
   }
-  $remaining=$child.StandardOutput.ReadToEndAsync()
   $phase='stage-acl'
   $newStages=@(Get-Stages | Where-Object {$initial -notcontains $_})
   if ($newStages.Count -ne 1 -or [IO.Path]::GetFileName($newStages[0]) -cnotmatch '^CHLOQ-Private-Shell-[a-zA-Z0-9]+$') {
@@ -354,14 +353,47 @@ try {
   }
   $greeting=Invoke-Loopback $port '/api/execute-task' '{"taskId":1,"description":"hello","hub":"local","selected_model":"local:greeting-rule","outboundPermissions":{"cloud":false,"web":false}}'
   if ($greeting.Status -ne 200 -or (Get-Json $greeting).llm_inference -ne $false) { throw 'Greeting did not prove non-inference' }
+  $phase='active-metrics-entry'
+  $active=[Net.HttpWebRequest]::Create([Uri]("http://127.0.0.1:{0}/api/metrics" -f $port))
+  $active.Proxy=$null
+  $active.AllowAutoRedirect=$false
+  $active.KeepAlive=$false
+  $active.Timeout=4000
+  $active.ReadWriteTimeout=4000
+  $active.Headers['x-chloq-fixture-active-metrics']='1'
+  $activePending=$active.BeginGetResponse($null,$null)
+  $entryWatch=[Diagnostics.Stopwatch]::StartNew()
+  $entered=$false
+  $next=$child.StandardOutput.ReadLineAsync()
+  while ($entryWatch.ElapsedMilliseconds -lt 4000) {
+    if (-not $next.Wait(20)) { if ($child.HasExited) {break}; continue }
+    if ($null -eq $next.Result -or $next.Result.Length -gt 2048) {break}
+    if ($next.Result -ceq '{"event":"private_shell_metrics_entered"}') {$entered=$true; break}
+    $next=$child.StandardOutput.ReadLineAsync()
+  }
+  if (-not $entered -or $child.HasExited -or $activePending.IsCompleted) { throw 'Active metrics entry before Stop not established' }
+  $remaining=$child.StandardOutput.ReadToEndAsync()
   $phase='explicit-stop'
   $stopAttempted=$true
   $child.StandardInput.BaseStream.WriteByte(83)
   $child.StandardInput.BaseStream.Flush()
+  if (-not $activePending.AsyncWaitHandle.WaitOne(4500)) { throw 'Active metrics response did not drain' }
+  $activeResponse=$active.EndGetResponse($activePending)
+  try {
+    if ([int]$activeResponse.StatusCode -ne 200) { throw 'Active metrics response did not complete successfully' }
+    $body=New-Object IO.MemoryStream
+    try {
+      $copy=$activeResponse.GetResponseStream().CopyToAsync($body)
+      if (-not $copy.Wait(2000) -or $body.Length -gt 65536) { throw 'Active metrics body did not drain' }
+      $parsed=ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString($body.ToArray()))
+      if ($parsed.platform -cne 'win32') { throw 'Unexpected active metrics response' }
+    } finally { $body.Dispose() }
+  } finally { $activeResponse.Dispose(); $activePending.AsyncWaitHandle.Close() }
   if (-not $child.WaitForExit(7000) -or -not $remaining.Wait(1000) -or -not $errRead.Wait(1000) -or $child.ExitCode -ne 0) {
     throw 'Explicit Stop did not produce a clean process exit'
   }
   if ($remaining.Result -cnotmatch '"event":"private_shell_stop","reason":"explicit"' -or
+    $errRead.Result -cnotmatch '"phase":"app-handler-entered","activeMetrics":1(?:,|})' -or
     $errRead.Result -cnotmatch '"phase":"http-callback","outcome":"closed"' -or
     $errRead.Result -cnotmatch '"phase":"exit-code-set","outcome":"clean"') { throw 'Clean Stop receipts missing' }
   $phase='post-stop'
@@ -370,7 +402,7 @@ try {
   [pscustomobject][ordered]@{scope='software-shell-only';hostedServerComparison=[bool]$HostedServerComparison; exeSha256=$pin; sourceRevision=$ExpectedSourceRevision; optionalWmiDisabled=$true; build=$build; osArchitecture=$architecture; exeArchitecture='x64';
      stockWindowsPowerShell=$PSVersionTable.PSVersion.ToString(); childPathOmitted=$true; redirectedStdinPreambleBytes=$stdinPreambleSize; localAcl=$true; loopback=$true;
      exactFrontend=$true; localOnlyRefusal=$true; configuredOutboundRefusal=$true; noInferenceGreeting=$true;
-     explicitStop=$true; stageRemoved=$true; portClosed=$true; postStopSocketProof='two_clean_numeric_tables'; activeConnectProbe='not_run'; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
+     explicitStop=$true; handlerActiveAtStop=$true; activeMetricsDrained=$true; stageRemoved=$true; portClosed=$true; postStopSocketProof='two_clean_numeric_tables'; activeConnectProbe='not_run'; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
 } catch {
   # Before any fallback kill or stdin close, preserve this exact child's observation.
   if ($null -eq $remaining -and $null -ne $next) {
@@ -396,4 +428,4 @@ try {
     receipts=(Get-RedactedExitReceipts $out.Text $err.Text)}
   Write-Host (ConvertTo-Json -InputObject $safe -Compress -Depth 4)
   throw
-} finally { if (-not $child.HasExited) { $child.Kill(); $null=$child.WaitForExit(3000) }; $child.Dispose() }
+} finally { if ($null -ne $active) { $active.Abort() }; if (-not $child.HasExited) { $child.Kill(); $null=$child.WaitForExit(3000) }; $child.Dispose() }

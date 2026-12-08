@@ -38,6 +38,7 @@ cp -- "$recipe/windows-app-readiness.js" "$recipe/smoke.mjs" "$work/"
 read -r server_sha _ < <(sha256sum "$payload/backend/server.js")
 ./node-linux "$recipe/transform-shutdown.cjs" "$payload/backend/server.js" instrumented-server.js "$server_sha"
 ./node-linux "$recipe/prepare.mjs" "$recipe/bootstrap.template.cjs" "$payload" "$revision"
+CHLOQ_PINNED_SERVER="$payload/backend/server.js" ./node-linux --test "$recipe/test-active-metrics.cjs"
 ./node-linux --check instrumented-server.js
 ./node-linux --check hardwareVector.software.js
 ./node-linux smoke.mjs "$payload"
