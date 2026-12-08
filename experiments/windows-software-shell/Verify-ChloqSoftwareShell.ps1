@@ -68,7 +68,37 @@ function Start-Shell([string] $Arguments) {
   $si.EnvironmentVariables['CHLOQ_HOST']='0.0.0.0'
   $si.EnvironmentVariables['CHLOQ_PORT']='11111'
   if ($si.EnvironmentVariables.ContainsKey('PATH')) { throw 'Unexpected PATH' }
-  [Diagnostics.Process]::Start($si)
+
+  # .NET Framework Process.Start uses Console.InputEncoding for redirected
+  # stdin, then enables AutoFlush. A nonempty preamble would be sent at startup.
+  $originalEncoding=[Console]::InputEncoding
+  $restoreRequired=($originalEncoding.GetPreamble().Length -gt 0)
+  $process=[Diagnostics.Process]::new()
+  $process.StartInfo=$si
+  try {
+    try {
+      if ($restoreRequired) { [Console]::InputEncoding=[Text.UTF8Encoding]::new($false) }
+      if ([Console]::InputEncoding.GetPreamble().Length -ne 0) { throw 'Input encoding still has a preamble' }
+      if (-not $process.Start()) { throw 'Process did not start' }
+    } finally {
+      if ($restoreRequired) {
+        [Console]::InputEncoding=$originalEncoding
+        $restored=[Console]::InputEncoding
+        if ($restored.CodePage -ne $originalEncoding.CodePage -or
+            [Convert]::ToBase64String($restored.GetPreamble()) -cne [Convert]::ToBase64String($originalEncoding.GetPreamble())) {
+          throw 'Console input encoding was not restored'
+        }
+      }
+    }
+    if ($process.StandardInput.Encoding.GetPreamble().Length -ne 0) { throw 'Unexpected inherited stdin preamble' }
+    return $process
+  } catch {
+    try {
+      if (-not $process.HasExited) { $process.Kill(); $null=$process.WaitForExit(3000) }
+    } catch {}
+    $process.Dispose()
+    throw 'Failed to establish a BOM-free private stdin transport'
+  }
 }
 function Get-Text($Response) { [Text.Encoding]::UTF8.GetString($Response.Bytes) }
 function Get-Json($Response) { ConvertFrom-Json -InputObject (Get-Text $Response) }
@@ -310,7 +340,7 @@ try {
   Assert-NoNewStage
   if (Test-PortOpen $port) { throw 'Closed port remained reachable' }
   [pscustomobject][ordered]@{scope='software-shell-only';hostedServerComparison=[bool]$HostedServerComparison; exeSha256=$pin; build=$build; osArchitecture=$architecture; exeArchitecture='x64';
-     stockWindowsPowerShell=$PSVersionTable.PSVersion.ToString(); childPathOmitted=$true; localAcl=$true; loopback=$true;
+     stockWindowsPowerShell=$PSVersionTable.PSVersion.ToString(); childPathOmitted=$true; redirectedStdinPreambleBytes=$stdinPreambleSize; localAcl=$true; loopback=$true;
      exactFrontend=$true; localOnlyRefusal=$true; configuredOutboundRefusal=$true; noInferenceGreeting=$true;
      explicitStop=$true; stageRemoved=$true; portClosed=$true; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
 } catch {
