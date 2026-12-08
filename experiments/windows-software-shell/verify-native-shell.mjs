@@ -69,6 +69,13 @@ try {
   assert.match(fixture.stdout(),/"mode":"software_only"/);
   assert.match(fixture.stdout(),/"host":"127\.0\.0\.1","inference":false/);
   assert.notEqual(address[1],'11111');
+  const fresh = stages().filter(s=>!initial.includes(s));
+  assert.equal(fresh.length,1);
+  verifyAcl('staged',path.join(parent,fresh[0]));
+  const bindCheck = fileURLToPath(new URL('./assert-loopback.ps1',import.meta.url));
+  const proof = spawnSync(pwsh,['-NoProfile','-NonInteractive','-File',bindCheck,
+    '-ProcessId',String(fixture.child.pid),'-Port',address[1]],{timeout:5000,windowsHide:true,stdio:'inherit'});
+  assert.equal(proof.status,0,'Windows socket ownership or loopback check failed');
   const url='http://127.0.0.1:'+address[1];
   const request=(target,body)=>fetch(url+target,{signal:AbortSignal.timeout(4000),...(body ? {
     method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),
@@ -85,16 +92,14 @@ try {
   assert.equal((await grantedCloud.json()).error,'OUTBOUND_CONFIG_DENIED');
   const local=await request('/api/execute-task',{taskId:1,description:'hello',hub:'local',selected_model:'local:greeting-rule',outboundPermissions:{cloud:false,web:false}});
   assert.equal(local.status,200); assert.equal((await local.json()).llm_inference,false);
-  const fresh = stages().filter(s=>!initial.includes(s));
-  assert.equal(fresh.length,1);
-  verifyAcl('staged',path.join(parent,fresh[0]));
+
   fixture.child.stdin.end();
   assert.deepEqual(await waitClose(fixture),{code:0,signal:null});
   assert.deepEqual(stages(),initial);
   await assert.rejects(request('/'));
   console.log(JSON.stringify({scope:'software-shell-only',platform:'win32',appStartedFromExe:true,
-    loopbackUi:true,privateCloudDenied:true,explicitCloudDenied:true,deterministicLocalText:true,
-    nodeOnPath:false,gracefulStopAndStageCleanup:true,nativeInference:'not_tested',release:'blocked'}));
+    loopbackUi:true,exactLoopbackSocket:true,privateCloudDenied:true,explicitCloudDenied:true,deterministicLocalText:true,
+    childPathOmitted:true,gracefulStopAndStageCleanup:true,nativeInference:'not_tested',release:'blocked'}));
 } finally {
   if(fixture.child.exitCode===null && fixture.child.signalCode===null)fixture.child.kill();
 }
