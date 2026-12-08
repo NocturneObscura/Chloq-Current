@@ -1,4 +1,4 @@
-name: Windows SEA packaging diagnostic
+name: Windows SEA software-shell experiment
 on:
   workflow_dispatch:
 permissions:
@@ -23,14 +23,14 @@ jobs:
         run: |
           work=$(mktemp -d)
           out="$RUNNER_TEMP/chloq-packaging-artifact"
-          bash experiments/windows-packaging/build.sh "$GITHUB_WORKSPACE/source-pinned" "$work" "$out"
-          read -r exe_sha _ < <(sha256sum "$out/chloq-packaging-preflight-unsigned-win-x64.exe")
-          [[ "$exe_sha" == baaf7282793e71f30924eff62226cdaa831e712c6dd332e7b3b2370e90229295 ]]
+          bash experiments/windows-software-shell/build.sh "$GITHUB_WORKSPACE/source-pinned" "$work" "$out"
+          read -r exe_sha _ < <(sha256sum "$out/chloq-private-shell-win-x64-unsigned.exe")
+          [[ "$exe_sha" == 583d8b607f4284152ba3b4c91b2b2852b05a31f15da4d9749de0b26ff95f81c1 ]]
           printf 'exe_sha256=%s\n' "$exe_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: chloq-packaging-diagnostic-windows-x64
-          path: ${{ runner.temp }}/chloq-packaging-artifact/chloq-packaging-preflight-unsigned-win-x64.exe
+          name: chloq-software-shell-experiment-windows-x64
+          path: ${{ runner.temp }}/chloq-packaging-artifact/chloq-private-shell-win-x64-unsigned.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -44,11 +44,18 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: chloq-packaging-diagnostic-windows-x64
+          name: chloq-software-shell-experiment-windows-x64
           path: ${{ runner.temp }}/chloq-packaging-artifact
       - shell: pwsh
         env:
           EXPECTED_EXE_SHA256: ${{ needs.build.outputs.exe_sha256 }}
         run: |
-          $exe = Join-Path $env:RUNNER_TEMP 'chloq-packaging-artifact/chloq-packaging-preflight-unsigned-win-x64.exe'
-          ./experiments/windows-packaging/verify-native.ps1 -Exe $exe -ExpectedSha256 $env:EXPECTED_EXE_SHA256
+          $downloaded = Join-Path $env:RUNNER_TEMP 'chloq-packaging-artifact/chloq-private-shell-win-x64-unsigned.exe'
+          $expected = '583d8b607f4284152ba3b4c91b2b2852b05a31f15da4d9749de0b26ff95f81c1'
+          if ($env:EXPECTED_EXE_SHA256 -cne $expected -or (Get-FileHash -LiteralPath $downloaded -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected) { throw 'Unexpected software-shell EXE' }
+          $fixed = Join-Path $env:RUNNER_TEMP 'chloq-private-shell-win-x64-unsigned.exe'
+          if (Test-Path -LiteralPath $fixed) { throw 'Fresh test location required' }
+          Move-Item -LiteralPath $downloaded -Destination $fixed
+          $env:CHLOQ_TEST_PWSH = (Get-Command pwsh).Source
+          node experiments/windows-software-shell/verify-native-shell.mjs $expected
+          exit $LASTEXITCODE
