@@ -15,11 +15,11 @@ export function attachWindowsLease(helper,{lease,imageSha256,retain,timeoutMs=16
      typeof retain!=='function'||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>25000)
     throw new TypeError('Invalid Windows lease inputs');
   const input=helper?.stdin,output=helper?.stdout;
-  let givePrepared,giveReady,giveDrained;
+  let givePrepared,givePublication,giveDrained;
   const prepared=new Promise(resolve=>{givePrepared=resolve;});
-  const ready=new Promise(resolve=>{giveReady=resolve;});
+  const publication=new Promise(resolve=>{givePublication=resolve;});
   const drained=new Promise(resolve=>{giveDrained=resolve;});
-  let phase='awaiting', original, nonce, stopping=false, eof=false, closed=false, terminal=false;
+  let phase='awaiting', original, nonce, stopping=false, eof=false, closed=false, cleanExit=false, terminal=false;
   let used=0, total=0;
   const bytes=Buffer.alloc(MAX),deadline=performance.now()+timeoutMs;
   const timer=setTimeout(()=>finish(false,'deadline'),timeoutMs);
@@ -27,7 +27,7 @@ export function attachWindowsLease(helper,{lease,imageSha256,retain,timeoutMs=16
     if(terminal)return;
     terminal=true;phase='terminal';nonce=null;clearTimeout(timer);
     if(!release&&!input?.destroyed)input?.end();
-    givePrepared(null);giveReady(null);
+    givePrepared(null);givePublication(false);
     giveDrained(Object.freeze({release,reason}));
   }
   function within(){
@@ -55,11 +55,11 @@ export function attachWindowsLease(helper,{lease,imageSha256,retain,timeoutMs=16
     }
     if(!original||row.pid!==original.pid||row.creationTicks!==original.creationTicks)throw Error('wrong original');
     if(phase==='granted'&&row.event==='published'&&row.fixtureReady===true){
-      phase='live';giveReady(stopping?null:original);return;
+      phase='live';givePublication(!stopping);return;
     }
     if(['prepared','granted','live'].includes(phase)&&row.event==='drained'&&row.originalHandleSignaled===true&&
       row.activeProcesses===0&&['stop','eof','invalid','transport','timeout'].includes(row.reason)){
-      phase='reported';nonce=null;giveReady(null);return;
+      phase='reported';nonce=null;givePublication(false);return;
     }
     throw Error('unexpected Windows lease transition');
   }
@@ -85,12 +85,18 @@ export function attachWindowsLease(helper,{lease,imageSha256,retain,timeoutMs=16
     });
     output.once('end',()=>{eof=true;validateEnd();});
     output.once('close',()=>{if(!eof)finish(false,'missing-eof');});
-    helper.once('close',(code,signal)=>{
+    helper.once('exit',(code,signal)=>{
       if(code!==0||signal!==null)return finish(false,'unclean-helper-exit');
+      cleanExit=true;
+    });
+    helper.once('close',(code,signal)=>{
+      if(!cleanExit||code!==0||signal!==null)return finish(false,'unclean-helper-close');
       closed=true;validateEnd();
     });
   }
-  return Object.freeze({prepared,ready,drained,
+  // Publication is a wake signal, not an authorization. Signaling cannot be
+  // undone, so a consumer must synchronously recheck current() before use.
+  return Object.freeze({prepared,publication,drained,
     current:()=>within()&&phase==='live'&&!stopping?original:null,
     grant(){
       if(!within()||phase!=='prepared'||stopping)return false;
@@ -107,7 +113,7 @@ export function attachWindowsLease(helper,{lease,imageSha256,retain,timeoutMs=16
     },
     stop(){
       if(!within()||stopping||phase==='reported')return drained;
-      stopping=true;giveReady(null);send('S');return drained;
+      stopping=true;givePublication(false);send('S');return drained;
     }
   });
 }

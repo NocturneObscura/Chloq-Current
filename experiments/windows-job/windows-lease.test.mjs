@@ -16,7 +16,7 @@ function rig(retain=()=>true){
   helper.stdin.on('data',b=>input.push(String(b)));
   const control=attachWindowsLease(helper,{lease,imageSha256:digest,retain,timeoutMs:1000});
   return {helper,input,control,emit:(kind,override)=>helper.stdout.write(JSON.stringify({...rows[kind],...override})+'\n'),
-    end:()=>helper.stdout.end(), close:code=>helper.emit('close',code,null)};
+    end:()=>helper.stdout.end(), close:code=>{helper.emit('exit',code,null);helper.emit('close',code,null);}};
 }
 test('retain before grant; same worker becomes ready; release requires clean EOF and exit',async()=>{
   let retained=false;const r=rig(identity=>{retained=identity.pid===7;return retained;});
@@ -24,7 +24,7 @@ test('retain before grant; same worker becomes ready; release requires clean EOF
   r.emit('prepared');assert.equal((await r.control.prepared).pid,7);
   assert.equal(r.control.grant(),true);assert.equal(retained,true);
   assert.deepEqual(r.input,['G'+nonce]);
-  r.emit('published');assert.equal((await r.control.ready).pid,7);
+  r.emit('published');assert.equal(await r.control.publication,true);
   assert.equal(r.control.grant(),false);
   r.control.stop();assert.equal(r.control.current(),null);
   r.emit('drained');r.close(0);
@@ -36,7 +36,7 @@ test('retain before grant; same worker becomes ready; release requires clean EOF
 test('denied retention sends no grant; before-grant Stop still requires exact cleanup',async()=>{
   const r=rig(()=>false);r.emit('prepared');await r.control.prepared;
   assert.equal(r.control.grant(),false);assert.deepEqual(r.input,[]);
-  r.control.stop();assert.equal(await r.control.ready,null);
+  r.control.stop();assert.equal(await r.control.publication,false);
   r.emit('drained');r.end();r.close(0);assert.equal((await r.control.drained).release,true);
   assert.deepEqual(r.input,['S']);
 });
@@ -56,7 +56,7 @@ test('changed owner, early publish, extra bytes or bad helper exit never release
 test('Stop revokes publication even if the same worker became ready in flight',async()=>{
   const r=rig();r.emit('prepared');await r.control.prepared;
   r.control.grant();r.control.stop();r.emit('published');
-  assert.equal(await r.control.ready,null);assert.equal(r.control.current(),null);
+  assert.equal(await r.control.publication,false);assert.equal(r.control.current(),null);
   r.emit('drained');r.end();r.close(0);assert.equal((await r.control.drained).release,true);
 });
 test('a falsy or asynchronous claim never grants and unexpected streams fail closed',async()=>{
@@ -69,7 +69,20 @@ test('a falsy or asynchronous claim never grants and unexpected streams fail clo
 });
 test('end of stream without exact terminal evidence cannot free a retained slot',async()=>{
   const r=rig();r.emit('prepared');await r.control.prepared;
-  r.control.grant();r.emit('published');await r.control.ready;
+  r.control.grant();r.emit('published');await r.control.publication;
   r.end();r.close(0);
+  assert.equal((await r.control.drained).release,false);
+});
+
+test('publication is only a wake and a trailing malformed batch loses the live owner',async()=>{
+  const r=rig();r.emit('prepared');await r.control.prepared;r.control.grant();
+  r.helper.stdout.write(JSON.stringify(rows.published)+'\n{}\n');
+  assert.equal(await r.control.publication,true);
+  assert.equal(r.control.current(),null);
+  assert.equal((await r.control.drained).release,false);
+});
+test('clean close without matching exit evidence does not authorize a release',async()=>{
+  const r=rig();r.emit('prepared');await r.control.prepared;r.control.stop();
+  r.emit('drained');r.end();r.helper.emit('close',0,null);
   assert.equal((await r.control.drained).release,false);
 });

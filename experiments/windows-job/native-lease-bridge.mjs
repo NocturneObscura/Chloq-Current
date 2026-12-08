@@ -29,7 +29,7 @@ for(const mode of ['normal','stop-before-grant','denied-reservation','bad-image'
       if(mode==='normal'){
         assert.equal(control.grant(),true);
         assert.equal(ledger.reservedRamMb,500);
-        assert.equal(await control.ready,owner);
+        assert.equal(await control.publication,true);
         assert.equal(control.current(),owner);
       }else if(mode==='denied-reservation'){
         assert.equal(control.grant(),false);assert.equal(ledger.reservedRamMb,0);
@@ -37,7 +37,7 @@ for(const mode of ['normal','stop-before-grant','denied-reservation','bad-image'
       const drained=control.stop();
       assert.equal(control.current(),null);
       if(mode==='normal')assert.equal(ledger.reservedRamMb,500,'Stop alone cannot release capacity');
-      else assert.equal(await control.ready,null);
+      else assert.equal(await control.publication,false);
       const outcome=await drained;
       assert.equal(outcome.release,true);
       if(mode==='normal')assert.equal(ledger.release(lease),true);
