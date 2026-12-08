@@ -258,32 +258,40 @@ const server = http.createServer(async (req, res) => {
 
   // Model files, download state, runtime configuration, and active reservations.
   if (req.method === 'GET' && req.url === '/api/models') {
-    const status = getModelStatus();
-    const residentTier = getResidentTier(status);
-    const metrics = await getSystemMetrics();
-    const nativeSupported = runtimeTerminationSupport().supported === true;
-    let runtimePresent = false;
-    if (nativeSupported) {
-      try {
-        await fs.promises.access(status.runtime.executable, fs.constants.X_OK);
-        runtimePresent = (await fs.promises.stat(status.runtime.executable)).isFile();
-      } catch { /* Executable is absent or inaccessible. */ }
+    try {
+      const status = getModelStatus();
+      const residentTier = getResidentTier(status);
+      const metrics = await getSystemMetrics();
+      const nativeSupported = runtimeTerminationSupport().supported === true;
+      let runtimePresent = false;
+      if (nativeSupported) {
+        try {
+          await fs.promises.access(status.runtime.executable, fs.constants.X_OK);
+          runtimePresent = (await fs.promises.stat(status.runtime.executable)).isFile();
+        } catch { /* Executable is absent or inaccessible. */ }
+      }
+      const capacity = capacityLedger.snapshot();
+      const tiers = Object.fromEntries(Object.entries(status.tiers).map(([tier, model]) => {
+        return [tier, {
+          ...model,
+          admission:modelAvailability(tier,model,metrics,{residentTier,reservedRamMb:capacity.reservedRamMb})
+        }];
+      }));
+      const capabilities = summarizeModelCapabilities({
+        tiers, metrics, reservedMb: capacity.reservedRamMb, observedAt: metrics.observed_at,
+        nativeSupported, runtimePresent,
+        coldRequired: (tier, model) => modelAvailability(tier, model, metrics).requiredAvailableMb
+      });
+      const body = JSON.stringify({ ...status, tiers, capacity, capabilities });
+      if(shuttingDown)res.setHeader('Connection','close');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(body);
+    } catch {
+      if(res.headersSent||res.destroyed)return;
+      if(shuttingDown)res.setHeader('Connection','close');
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'MODEL_STATUS_UNAVAILABLE' }));
     }
-    const capacity = capacityLedger.snapshot();
-    const tiers = Object.fromEntries(Object.entries(status.tiers).map(([tier, model]) => {
-      return [tier, {
-        ...model,
-        admission:modelAvailability(tier,model,metrics,{residentTier,reservedRamMb:capacity.reservedRamMb})
-      }];
-    }));
-    if(shuttingDown)res.setHeader('Connection','close');
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    const capabilities = summarizeModelCapabilities({
-      tiers, metrics, reservedMb: capacity.reservedRamMb, observedAt: metrics.observed_at,
-      nativeSupported, runtimePresent,
-      coldRequired: (tier, model) => modelAvailability(tier, model, metrics).requiredAvailableMb
-    });
-    res.end(JSON.stringify({ ...status, tiers, capacity, capabilities }));
     return;
   }
 
