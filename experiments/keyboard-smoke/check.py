@@ -91,19 +91,27 @@ with tempfile.TemporaryDirectory(prefix="chloq-keyboard-live-") as home:
                         route.abort()
                     page.route("**/*", local_only_route)
                     page.goto(base + "/", wait_until="load")
-                    page.locator("#execution-mode-select").select_option("local")
+                    mode = page.locator("#execution-mode-select")
+                    mode.select_option("local")
+                    privacy = page.locator("#private-mode-toggle")
+                    privacy.check()
+                    expect(mode).to_be_disabled()
+                    privacy.uncheck()
+                    expect(mode).to_be_enabled()
+                    expect(mode).to_have_value("local")
                     prompt = page.locator("#prompt-input")
                     prompt.fill("Hello")
                     with page.expect_response(base + "/api/execute-task") as greeting:
                         page.get_by_role("button", name="Send message").click()
                     assert greeting.value.status == 200
+                    assert greeting.value.request.post_data_json["outboundPermissions"] == {"web": False, "cloud": False}
                     result = greeting.value.json()
                     assert result["model_used"] == "local:greeting-rule"
                     assert result["llm_inference"] is False
                     expect(page.locator("#chat-log")).to_contain_text("Hey! What would you like to work on?")
                     expect(prompt).to_have_value("")
                     assert not outside
-                    print(f"Chromium {width}px: Local only greeting rendered from real server, no outside browser requests")
+                    print(f"Chromium {width}px: Local only survived private-mode round-trip; greeting used the real server with no outside browser requests")
                 finally:
                     page.close()
             browser.close()

@@ -35,7 +35,7 @@
       </header>
       <section class="privacy-controls" aria-label="Conversation privacy">
         <label><input type="checkbox" id="private-mode-toggle"> Private conversation — local only</label>
-        <span id="privacy-status" role="status">Normal mode: cloud fallback and web search may send content externally.</span>
+        <span id="privacy-status" role="status">Normal conversation: local only. Web search and cloud fallback are disabled.</span>
       </section>
 
       <section class="privacy-controls" aria-label="Execution preference">
@@ -45,8 +45,8 @@
           <option value="balanced">Hybrid · standard routing</option>
           <option value="cloud">Direct cloud</option>
         </select>
-        <label><input type="checkbox" id="allow-web-search" checked> Allow web search</label>
-        <span id="execution-mode-status" role="status">Standard routing may use local planning and cloud fallback. Changes apply to the next request.</span>
+        <label><input type="checkbox" id="allow-web-search" disabled> Allow web search</label>
+        <span id="execution-mode-status" role="status">Local only: web search and cloud fallback are disabled. Local inference must be available.</span>
       </section>
 
       <details id="project-memory-panel" class="project-memory">

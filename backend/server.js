@@ -87,18 +87,13 @@ globalThis.fetch=guardProjectMemoryFetch(globalThis.fetch);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Static file directory — supports both reorganized (backend/server.js → ../frontend/)
-// and legacy flat layout (server.js → ./public/)
+// A broken install must not fall back to serving its backend directory.
 const FRONTEND_DIR = path.join(__dirname, '..', 'frontend');
 const LEGACY_PUBLIC_DIR = path.join(__dirname, 'public');
-let PUBLIC_DIR;
-if (fs.existsSync(path.join(FRONTEND_DIR, 'index.html'))) {
-  PUBLIC_DIR = FRONTEND_DIR;
-} else if (fs.existsSync(path.join(LEGACY_PUBLIC_DIR, 'index.html'))) {
-  PUBLIC_DIR = LEGACY_PUBLIC_DIR;
-} else {
-  PUBLIC_DIR = __dirname;
-}
+const PUBLIC_DIR = [FRONTEND_DIR, LEGACY_PUBLIC_DIR].find(directory =>
+  fs.lstatSync(directory,{throwIfNoEntry:false})?.isDirectory()
+  && fs.lstatSync(path.join(directory,'index.html'),{throwIfNoEntry:false})?.isFile());
+if (!PUBLIC_DIR) throw new Error('FRONTEND_ASSETS_UNAVAILABLE');
 
 const MIME_TYPES = {
   '.html': 'text/html',

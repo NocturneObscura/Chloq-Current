@@ -56,3 +56,38 @@ test('a simulation response in live chat leaves the draft untouched and dispatch
  assert.equal(f.executions.length,0);
  assert.match(f.shown.map(x=>x[1]).join(' '),/routing simulation/);
 });
+
+for(const scope of ['private','notes'])test('Local Only survives entering and leaving '+scope+'; Hybrid still requires an explicit choice',async()=>{
+ // Reject the first local plan at the application boundary; no provider is contacted.
+ const f=frontend({handler:async()=>response({error:'PUBLIC_OFFLINE_FIXTURE'},503)});
+ const mode=f.get('execution-mode-select'),web=f.get('allow-web-search'),draft=f.get('prompt-input');
+ const choose=value=>{mode.value=value;mode.listeners.change();};
+ web.type='checkbox';web.checked=true;choose('local');
+ const transition=enabled=>{
+  if(scope==='private') f.run('setConversationPrivacy('+enabled+')');
+  else {
+   f.context.window.getProjectMemorySelection=()=>enabled?{selection:{enabled:true,projectId:'garden'}}:{selection:null};
+   f.run('window.chloqMemorySelectionChanged()');
+  }
+ };
+ f.run('addToHistory("user","PUBLIC before scope")');draft.value='PUBLIC before scope';
+ transition(true);
+ assert.equal(f.requests.length,0);assert.deepEqual(f.history(),[]);assert.equal(draft.value,'');
+ assert.equal(mode.disabled,true);assert.equal(web.disabled,true);assert.equal(web.checked,false);
+ f.run('addToHistory("user","PUBLIC restricted")');draft.value='PUBLIC restricted';
+ transition(false);
+ assert.equal(f.requests.length,0);assert.deepEqual(f.history(),[]);assert.equal(draft.value,'');
+ await f.send('PUBLIC ordinary after scope');
+ assert.equal(f.requests.length,1);const first=f.requests[0].body;
+ assert.deepEqual(first.outboundPermissions,{web:false,cloud:false});
+ assert.deepEqual(first.conversationHistory,[]);assert.equal(first.privateMode,false);
+ assert.equal(first.projectMemory,undefined);assert.equal(first.hasImage,false);
+ assert.equal(mode.value,'local');assert.equal(mode.disabled,false);assert.equal(web.disabled,true);
+ assert.match(f.get('execution-mode-status').textContent,/local only/i);
+ assert.match(f.get('privacy-status').textContent,/local only/i);
+ assert.equal(f.executions.length,0);
+ choose('balanced');assert.equal(web.disabled,false);assert.equal(web.checked,false);
+ await f.send('PUBLIC intentional Hybrid');
+ assert.deepEqual(f.requests[1].body.outboundPermissions,{web:false,cloud:true});
+ assert.doesNotMatch(f.get('privacy-status').textContent,/local only/i);
+});

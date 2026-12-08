@@ -458,6 +458,11 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 ## HTTP and frontend contracts
 
+Startup requires a real frontend directory and a regular index file. If
+neither supported layout is available, startup refuses; the backend directory
+is never a static asset root. A Local Only choice remains in effect
+after entering or leaving private chat or selected-note scope.
+
 Deletion clears the note editor only when it still belongs to the deleted note.
 Model inventory accepts regular single-link files only and never equates a file
 stat with integrity. A disappeared path is missing; other I/O errors fail the

@@ -39,14 +39,26 @@ const executionModeSelect=document.getElementById('execution-mode-select');
 const executionModeStatus=document.getElementById('execution-mode-status');
 const allowWebSearch=document.getElementById('allow-web-search');
 function announceAnswer(message) {const status=document.getElementById('answer-announcement');if(status)status.textContent=message;}
+// Scope transitions revoke Direct Cloud, never an existing Local Only choice.
+function revokeDirectCloudChoice() {
+  if(executionModeSelect?.value==='cloud')executionModeSelect.value='balanced';
+}
 function renderExecutionModeControl() {
   const selected=Boolean(window.getProjectMemorySelection?.()?.selection);
   const localOnly=privateConversation||selected;
-  if(executionModeSelect){executionModeSelect.disabled=localOnly;if(localOnly)executionModeSelect.value='balanced';}
+  if(executionModeSelect){
+    executionModeSelect.disabled=localOnly;
+    if(localOnly)revokeDirectCloudChoice();
+  }
   if(allowWebSearch){
     allowWebSearch.disabled=localOnly||executionModeSelect?.value==='local';
     if(allowWebSearch.disabled)allowWebSearch.checked=false;
   }
+  if(privacyStatus)privacyStatus.textContent=privateConversation
+    ?'Private: no cloud fallback, no external search, no saved chat. Local failure refuses safely.'
+    :selected?'Project reference: local only. No cloud fallback or external search.'
+    :executionModeSelect?.value==='local'?'Normal conversation: local only. Web search and cloud fallback are disabled.'
+    :'Normal conversation: network access follows the Next request settings.';
   if(executionModeStatus)executionModeStatus.textContent=privateConversation
     ?'Private conversation: local only. Direct cloud is disabled.'
     :selected?'Selected project notes: local only. Direct cloud is disabled.'
@@ -111,6 +123,7 @@ function resetConversation() {
   document.querySelector('.image-preview-strip')?.remove();
 }
 window.chloqMemorySelectionChanged=({enteredLocalReference=false}={})=>{
+  revokeDirectCloudChoice();
   const selected=window.getProjectMemorySelection?.()?.selection;
   const keepDraft=enteredLocalReference===true&&!privateConversation&&selected?.enabled===true;
   const draft=keepDraft?promptInput.value:null;
@@ -123,21 +136,14 @@ window.chloqMemorySelectionChanged=({enteredLocalReference=false}={})=>{
   if(draft!==null&&!privateConversation&&conversationResetEpoch===resetEpoch&&
       textDraftRevision===draftRevision&&JSON.stringify(window.getProjectMemorySelection?.()?.selection)===identity)
     promptInput.value=draft;
-  if(executionModeSelect)executionModeSelect.value='balanced';
   renderExecutionModeControl();
-  if(!privateConversation&&privacyStatus)privacyStatus.textContent=window.getProjectMemorySelection?.()?.selection
-    ?'Project reference: local only. No cloud fallback or external search.'
-    :'Normal mode: cloud fallback and web search may send content externally.';
 };
 
 function setConversationPrivacy(enabled) {
+  revokeDirectCloudChoice();
   resetConversation();
   privateConversation=enabled;privacyToken=null;
-  if(executionModeSelect)executionModeSelect.value='balanced';
   if(privateModeToggle)privateModeToggle.checked=enabled;
-  if(privacyStatus)privacyStatus.textContent=enabled
-    ?'Private: no cloud fallback, no external search, no saved chat. Local failure refuses safely.'
-    :'Normal mode: cloud fallback and web search may send content externally.';
   window.chloqMemoryPrivacyChanged?.(getConversationPrivacyState());
   renderExecutionModeControl();
 }
