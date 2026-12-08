@@ -1,0 +1,7 @@
+{"label":"hosted-linux-receipt","source":"host_observation","temperatureC":null,"availableMb":6995,"policyResult":{"admitted":false,"reason":"CPU temperature is unavailable"}}
+{"label":"historical-cool-control","source":"historical_simulated_control","temperatureC":45,"availableMb":7000,"policyResult":{"admitted":true,"reason":null}}
+{"label":"historical-hot-control","source":"historical_simulated_control","temperatureC":85,"availableMb":7000,"policyResult":{"admitted":false,"reason":"CPU temperature 85°C reaches the 85°C local limit"}}
+{"label":"just-under-limit","source":"synthetic_boundary","temperatureC":84.9,"availableMb":7000,"policyResult":{"admitted":true,"reason":null}}
+{"label":"just-over-limit","source":"synthetic_boundary","temperatureC":85.1,"availableMb":7000,"policyResult":{"admitted":false,"reason":"CPU temperature 85.1°C reaches the 85°C local limit"}}
+{"label":"cool-with-no-memory-observation","source":"synthetic_boundary","temperatureC":45,"availableMb":null,"policyResult":{"admitted":false,"reason":"Available RAM is unavailable"}}
+{"checks":6,"scope":"offline_gate_replay_only","nativeInference":"not_run","thermalQualification":"not_established"}
