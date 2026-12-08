@@ -105,7 +105,7 @@ async function run(){
      observation.modelId!=='smollm3-3b'||!Number.isFinite(observation.totalMs)||observation.totalMs<0||observation.totalMs>45000)
     throw fail('NATIVE_DIAGNOSTIC_INCOMPLETE');
 }
-try{await run();}catch(error){result.error=/^[A-Z_]+$/.test(error?.code??'')?error.code:'VALIDATION_FAILED';process.exitCode=2;}
+try{await run();}catch(error){result.error=/^[A-Z0-9_]+$/.test(error?.code??'')?error.code:'VALIDATION_FAILED';process.exitCode=2;}
 finally{
   if(child){
     if(child.exitCode===null&&child.signalCode===null)child.kill('SIGTERM');

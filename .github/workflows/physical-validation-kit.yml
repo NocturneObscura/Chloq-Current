@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   preflight:
-    if: github.event.before == 'c4286003f0c084a6ed539049aaa7f87f8e7f34c5'
+    if: github.event.before == 'bfa4180015109a97af24971de139c005ad89bada'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
