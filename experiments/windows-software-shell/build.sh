@@ -43,7 +43,7 @@ CHLOQ_WMI_ORIGINAL="$payload/backend/hardwareVector.js" ./node-linux --experimen
 ./node-linux --experimental-sea-config one.json
 ./node-linux --experimental-sea-config two.json
 cmp one.blob two.blob
-hash b9d4eeeb55931586eee37e81cbcc1453ead975ff1385096f0bdf1c5a9f8f50d5 one.blob
+hash 35d78d3453b90218c4e3e3f7a6693c3547dbbb3284074cbf1f86555faab17754 one.blob
 mkdir -- "$out"
 exe="$out/chloq-private-shell-win-x64-unsigned.exe"
 python3 -I "$recipe/../windows-packaging/inspect-pe.py" unsigned-copy verified-node.exe "$exe"
