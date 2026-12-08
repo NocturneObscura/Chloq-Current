@@ -1,0 +1,24 @@
+{
+  "artifact": 16154882102,
+  "sourceRevision": "925e369aec9f04ac2f5ff70c0475ac6d65b8b63e",
+  "files": 113,
+  "exact_git_payload_entries": 112,
+  "generated_runtime_package": true,
+  "no_runtime_or_weights_in_file_inventory": true,
+  "source_tree_dirs": {
+    "README.md": 1,
+    "backend": 86,
+    "docs": 1,
+    "frontend": 8,
+    "package.json": 1,
+    "scripts": 16
+  },
+  "credential_shape_file_count": 0,
+  "third_party_marker_paths": [
+    "README.md",
+    "docs/LOCAL_PREVIEW.md"
+  ],
+  "local_or_private_path_shape_paths": [],
+  "all_source_bytes_and_modes_match": true,
+  "ownership_or_release_certified": false
+}
