@@ -136,21 +136,6 @@ function Invoke-Loopback([int] $Port,[string] $Route,[string] $Json) {
     } finally { $stream.Dispose(); $result.Dispose() }
   } finally { $response.Dispose() }
 }
-function Test-PortOpen([int] $Port) {
-  $tcp=[Net.Sockets.TcpClient]::new([Net.Sockets.AddressFamily]::InterNetwork)
-  try {
-    $pending=$tcp.BeginConnect([Net.IPAddress]::Loopback,$Port,$null,$null)
-    try {
-      if (-not $pending.AsyncWaitHandle.WaitOne(1500)) { throw 'Loopback connect did not resolve' }
-      try { $tcp.EndConnect($pending); return $true }
-      catch {
-        $cause=$_.Exception.GetBaseException()
-        if ($cause -isnot [Net.Sockets.SocketException] -or $cause.SocketErrorCode -ne [Net.Sockets.SocketError]::ConnectionRefused) { throw }
-        return $false
-      }
-    } finally { $pending.AsyncWaitHandle.Close() }
-  } finally { $tcp.Close() }
-}
 function Convert-NetstatListeners([string] $Lines) {
   # "-ano" enumerates IPv4 and IPv6. "-n" prevents name resolution.
   # Recognize the stock English LISTENING label. Unknown labels fail closed.
@@ -184,6 +169,9 @@ function Read-NetstatListeners {
         $process.ExitCode -ne 0 -or $errors.Result.Length -ne 0 -or $lines.Result.Length -gt 1048576) {
       throw 'TCP table unavailable'
     }
+    if ($lines.Result -notmatch '(?m)^\s*Proto\s+Local Address\s+Foreign Address\s+State\s+PID\s*$') {
+      throw 'Unexpected TCP table format'
+    }
     Convert-NetstatListeners $lines.Result
   } finally {
     if (-not $process.HasExited) { $process.Kill(); $null=$process.WaitForExit(500) }
@@ -215,6 +203,34 @@ function Assert-OwnedLoopbackListener([Diagnostics.Process] $Child,[int] $Port) 
      $Child.HasExited,$foreignSeen,$tableSeen)
 }
 
+
+function Assert-ClosedLoopbackSocket([Diagnostics.Process] $Child,[int] $Port,[int] $TimeoutMs=3500) {
+  if ($Port -lt 1 -or $Port -gt 65535 -or -not $Child.HasExited -or $Child.ExitCode -ne 0) {
+    throw 'Post-Stop socket proof requires a valid port and known clean child exit'
+  }
+  $clock=[Diagnostics.Stopwatch]::StartNew()
+  $consecutiveClear=0
+  $tableFailures=0
+  while ($clock.ElapsedMilliseconds -lt $TimeoutMs) {
+    $tableOk=$false
+    try { $rows=@(Read-NetstatListeners); $tableOk=$true } catch { $tableFailures++ }
+    if ($tableOk) {
+      $owned=@($rows | Where-Object {$_.OwningProcess -eq $Child.Id})
+      $foreign=@($rows | Where-Object {$_.LocalPort -eq $Port -and $_.OwningProcess -ne $Child.Id})
+      if ($owned.Count -gt 0 -or $foreign.Count -gt 0) {
+        throw ("Post-Stop socket proof failed; ownedListenerPresent={0}; foreignListenerOnPort={1}" -f
+          ($owned.Count -gt 0),($foreign.Count -gt 0))
+      }
+      $consecutiveClear++
+      if ($consecutiveClear -eq 2) { return }
+    } else {
+      $consecutiveClear=0
+    }
+    Start-Sleep -Milliseconds 100
+  }
+  throw ("Post-Stop socket table proof incomplete; consecutiveClear={0}; tableFailures={1}" -f
+    $consecutiveClear,$tableFailures)
+}
 
 function Get-RedactedExitReceipts([string] $Stdout,[string] $Stderr) {
   $stops=@(); $phases=@(); $failures=@()
@@ -338,11 +354,11 @@ try {
     $errRead.Result -cnotmatch '"phase":"exit-code-set","outcome":"clean"') { throw 'Clean Stop receipts missing' }
   $phase='post-stop'
   Assert-NoNewStage
-  if (Test-PortOpen $port) { throw 'Closed port remained reachable' }
+  Assert-ClosedLoopbackSocket $child $port
   [pscustomobject][ordered]@{scope='software-shell-only';hostedServerComparison=[bool]$HostedServerComparison; exeSha256=$pin; build=$build; osArchitecture=$architecture; exeArchitecture='x64';
      stockWindowsPowerShell=$PSVersionTable.PSVersion.ToString(); childPathOmitted=$true; redirectedStdinPreambleBytes=$stdinPreambleSize; localAcl=$true; loopback=$true;
      exactFrontend=$true; localOnlyRefusal=$true; configuredOutboundRefusal=$true; noInferenceGreeting=$true;
-     explicitStop=$true; stageRemoved=$true; portClosed=$true; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
+     explicitStop=$true; stageRemoved=$true; portClosed=$true; postStopSocketProof='two_clean_numeric_tables'; activeConnectProbe='not_run'; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
 } catch {
   # Before any fallback kill or stdin close, preserve this exact child's observation.
   if ($null -eq $remaining -and $null -ne $next) {
