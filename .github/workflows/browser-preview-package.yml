@@ -1,0 +1,52 @@
+name: Private CHLOQ browser-app preview
+on:
+  push:
+    branches: [experiment/browser-preview-package-dec8]
+    paths: [.github/workflows/browser-preview-package.yml]
+permissions:
+  contents: read
+jobs:
+  pack:
+    if: github.event.before == '7abdb61e4c1e0c08895642ef12f50e51bb9ab01d'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build, verify and run the private allowlisted source preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf -- "$work"' EXIT
+          node scripts/build_local_release.mjs --out "$work/build" >/dev/null
+          manifest="$work/build/payload/release-manifest.json"
+          archive="$work/build/chloq-local-preview.tar.gz"
+          read -r digest _ < <(sha256sum "$manifest")
+          mkdir "$work/extracted"
+          tar -xzf "$archive" --same-permissions --no-same-owner -C "$work/extracted"
+          node "$work/extracted/scripts/verify_local_release.mjs" --directory "$work/extracted" --expected-manifest-sha256 "$digest"
+          touch "$work/extracted/unexpected-test-file"
+          if node "$work/extracted/scripts/verify_local_release.mjs" --directory "$work/extracted" --expected-manifest-sha256 "$digest"; then
+            echo "Negative control failed"; exit 1
+          fi
+          rm -- "$work/extracted/unexpected-test-file"
+          node "$work/extracted/scripts/verify_local_release.mjs" --directory "$work/extracted" --expected-manifest-sha256 "$digest"
+          sed -e 's@const root = .*;@const root = path.resolve(process.argv[2]);@' -e "s@'backend/server.js'@'scripts/start_local_preview.mjs'@" scripts/smoke_app.mjs > "$work/smoke.mjs"
+          node "$work/smoke.mjs" "$work/extracted"
+          node "$work/smoke.mjs" "$work/extracted"
+          mkdir "$RUNNER_TEMP/chloq-web-preview"
+          cp "$archive" "$manifest" "$RUNNER_TEMP/chloq-web-preview/"
+          node --input-type=module - "$work/build/build-receipt.json" "$RUNNER_TEMP/chloq-web-preview/receipt.json" <<'JS'
+          import fs from 'node:fs';
+          const {directory,archive,...receipt}=JSON.parse(fs.readFileSync(process.argv[2]));
+          fs.writeFileSync(process.argv[3],JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chloq-private-browser-software-preview
+          path: ${{ runner.temp }}/chloq-web-preview/
+          if-no-files-found: error
+          retention-days: 1
