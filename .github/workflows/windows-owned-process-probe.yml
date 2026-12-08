@@ -1,11 +1,12 @@
-name: Windows inert runtime identity fixtures
+name: Windows inert launch grant fixture
 on:
   workflow_dispatch:
   push:
-    branches: [experiment/windows-runtime-session-health]
+    branches: [experiment/windows-runtime-launch-grant]
     paths:
       - '.github/workflows/windows-owned-process-probe.yml'
-      - 'experiments/windows-runtime-identity/inert-session-health.cpp'
+      - 'experiments/windows-job/job-launch-grant-fixture.cpp'
+      - 'experiments/windows-job/verify-explicit-lease.mjs'
 permissions:
   contents: read
 jobs:
@@ -22,23 +23,10 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
-          cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\inert-owned-listener.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-listener.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-listener.obj" /link ws2_32.lib iphlpapi.lib || exit /b 1
-          cl /nologo /std:c++17 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\credential_acl_fixture.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-acl.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-acl.obj" /link advapi32.lib shell32.lib ole32.lib uuid.lib || exit /b 1
-          cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\inert-owned-listener-health.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-health.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-health.obj" /link ws2_32.lib iphlpapi.lib || exit /b 1
-          cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\inert-session-health.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-session.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-session.obj" /link ws2_32.lib iphlpapi.lib bcrypt.lib || exit /b 1
-      - name: Verify retained process, loopback ownership, and synthetic ACL evidence
+          cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-job\job-launch-grant-fixture.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-launch-grant.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-launch-grant.obj" /link bcrypt.lib || exit /b 1
+      - name: Verify that only a matching grant resumes the exact suspended worker
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          function Assert-ExactReceipt([string]$File,[string]$Expected) {
-            $p = Join-Path $env:RUNNER_TEMP $File
-            $lines = @(& $p)
-            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 1 -or $lines[0] -cne $Expected) { throw "Native fixture did not verify: $File" }
-            Write-Output $lines[0]
-          }
-          Assert-ExactReceipt 'chloq-inert-listener.exe' '{"originalHandle":true,"sameFixtureImage":true,"exclusiveLoopback":true,"wrongImageBirthListenerRejected":true,"staleHandleRejected":true,"jobDrained":true,"canaryIntact":true}'
-          Assert-ExactReceipt 'chloq-inert-acl.exe' '{"scope":"synthetic_only","current_user_owner":true,"exact_protected_dacl":true,"retained_file_identity":true,"non_reparse":true,"cleanup":true}'
-          Assert-ExactReceipt 'chloq-inert-health.exe' '{"originalHandle":true,"sameFixtureImage":true,"exclusiveLoopback":true,"healthBeforeAfterOwned":true,"healthyReplicaRejected":true,"wrongImageBirthListenerRejected":true,"staleHandleRejected":true,"jobDrained":true,"canaryIntact":true}'
-          Assert-ExactReceipt 'chloq-inert-session.exe' '{"originalHandle":true,"sameFixtureImage":true,"exclusiveLoopback":true,"healthBeforeAfterOwned":true,"healthyReplicaRejected":true,"opaqueSessionMatched":true,"opaqueSessionMismatchRejected":true,"wrongImageBirthListenerRejected":true,"staleHandleRejected":true,"jobDrained":true,"canaryIntact":true}'
-          node --test experiments/windows-job/runtime-contract-seam.test.mjs
+          $p = Join-Path $env:RUNNER_TEMP 'chloq-inert-launch-grant.exe'
+          node experiments/windows-job/verify-explicit-lease.mjs $p
           exit $LASTEXITCODE
