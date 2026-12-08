@@ -22,7 +22,9 @@ bodies/drafts but retains this metadata-only selection. Reload starts unselected
 
 Collapsing the disclosure, unchecking Open or changing privacy
 closes the controller, aborts transport, clears drafts/displayed records and
-invalidates late replies. Expanding or leaving private does not automatically
+invalidates late replies. Closing the disclosure prompts before discarding an
+ordinary unsaved draft; choosing Cancel keeps the panel open. Privacy and other
+programmatic resets never wait for confirmation. Expanding or leaving private does not automatically
 reload. Closing hides existing retained records; the explicitly confirmed
 Forget project action deletes them through `/disable`. A previously committed
 normal save is not undone by aborting its acknowledgement.

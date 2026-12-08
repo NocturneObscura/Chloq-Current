@@ -537,7 +537,9 @@ revision. Commands return exact content-free base/per-note serialized byte count
 from the same backend projection/formatter; the browser adds only array commas and refuses
 overflow without truncation. The server/native probe remains definitive.
 A separate metadata-only selection survives panel collapse while note bodies and
-drafts clear. Its visible local-only badge persists outside the disclosure.
+drafts clear. A user closing the disclosure is warned before discarding an
+ordinary unsaved draft; cancel keeps it open. Programmatic/privacy closure still
+clears without waiting. The local-only badge persists outside the disclosure.
 Changing/removing selection, changing project/privacy or mutating the selected
 project cancels current work and clears volatile history/drafts/answers before
 another policy can use them. Each send captures its own selection/privacy/image,
