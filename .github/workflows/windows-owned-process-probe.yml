@@ -1,6 +1,11 @@
 name: Windows inert runtime identity fixtures
 on:
   workflow_dispatch:
+  push:
+    branches: [experiment/windows-runtime-session-health]
+    paths:
+      - '.github/workflows/windows-owned-process-probe.yml'
+      - 'experiments/windows-runtime-identity/inert-session-health.cpp'
 permissions:
   contents: read
 jobs:
