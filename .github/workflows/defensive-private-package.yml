@@ -1,0 +1,73 @@
+name: Defensive fixes private browser package
+on:
+  push:
+    branches: [experiment/alpha-defensive-package-dec8]
+    paths: [.github/workflows/defensive-private-package.yml]
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.event.before == 'b8280798a811ac9e77440c7803a8c113903acef0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'b8280798a811ac9e77440c7803a8c113903acef0'
+          persist-credentials: false
+      - name: Build and verify the exact private preview, then install twice
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'b8280798a811ac9e77440c7803a8c113903acef0'
+          test -z "$(git status --porcelain)"
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-install.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          node scripts/build_local_release.mjs --out "$work/build" >/dev/null
+          manifest="$work/build/payload/release-manifest.json"
+          archive="$work/build/chloq-local-preview.tar.gz"
+          read -r digest _ < <(sha256sum "$manifest")
+          read -r archive_digest _ < <(sha256sum "$archive")
+          mkdir "$work/extracted"
+          tar -xzf "$archive" --same-permissions --no-same-owner -C "$work/extracted"
+          verify="$work/extracted/scripts/verify_local_release.mjs"
+          node "$verify" --directory "$work/extracted" --expected-manifest-sha256 "$digest"
+          cp "$work/extracted/frontend/app.js" "$work/original-app.js"
+          printf '\n' >> "$work/extracted/frontend/app.js"
+          if node "$verify" --directory "$work/extracted" --expected-manifest-sha256 "$digest"; then
+            echo 'Changed byte was incorrectly accepted'; exit 1
+          fi
+          cat "$work/original-app.js" > "$work/extracted/frontend/app.js"
+          install="$work/extracted/scripts/install_local_release.mjs"
+          for gen in one two; do
+            node "$install" --directory "$work/extracted" --expected-manifest-sha256 "$digest" --destination "$work/$gen"
+            node "$verify" --directory "$work/$gen" --expected-manifest-sha256 "$digest"
+            test ! -e "$work/$gen/.git"
+            test ! -e "$work/$gen/.installing"
+          done
+          touch "$work/two/.installing"
+          status=0
+          timeout 5s node "$work/two/scripts/start_local_preview.mjs" > "$work/incomplete.log" 2>&1 || status=$?
+          test "$status" -eq 1
+          grep -Fxq 'PREVIEW_PREREQUISITES_UNAVAILABLE' "$work/incomplete.log"
+          rm -- "$work/two/.installing"
+          sed -e 's@const root = .*;@const root = path.resolve(process.argv[2]);@' -e "s@'backend/server.js'@'scripts/start_local_preview.mjs'@" scripts/smoke_app.mjs > "$work/smoke.mjs"
+          for gen in one two one; do node "$work/smoke.mjs" "$work/$gen"; done
+          mkdir "$RUNNER_TEMP/chloq-corrected-private-preview"
+          cp "$archive" "$manifest" "$RUNNER_TEMP/chloq-corrected-private-preview/"
+          printf '%s  chloq-local-preview.tar.gz\n%s  release-manifest.json\n' "$archive_digest" "$digest" > "$RUNNER_TEMP/chloq-corrected-private-preview/SHA256SUMS"
+          (cd "$RUNNER_TEMP/chloq-corrected-private-preview" && sha256sum -c SHA256SUMS)
+          node --input-type=module - "$work/build/build-receipt.json" "$RUNNER_TEMP/chloq-corrected-private-preview/receipt.json" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const {directory,archive,...receipt}=JSON.parse(fs.readFileSync(process.argv[2]));
+          assert.equal(receipt.sourceRevision,'b8280798a811ac9e77440c7803a8c113903acef0');
+          fs.writeFileSync(process.argv[3],JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: defensive-fixes-private-browser-preview
+          path: ${{ runner.temp }}/chloq-corrected-private-preview/
+          if-no-files-found: error
+          retention-days: 3
