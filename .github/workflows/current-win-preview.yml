@@ -9,10 +9,10 @@ concurrency:
   group: windows-software-preview-${{ github.ref }}
   cancel-in-progress: false
 env:
-  PINNED_SOURCE: d171cb393ed67bf398259fe85c3f85fb495c7470
+  PINNED_SOURCE: 218a104113d4078a95f716d14a9836e7ca0785b2
 jobs:
   build:
-    if: github.ref == 'refs/heads/experiment/current-win-preview-dec8' && github.event.before == 'd171cb393ed67bf398259fe85c3f85fb495c7470'
+    if: github.ref == 'refs/heads/experiment/current-win-preview-dec8' && github.event.before == '218a104113d4078a95f716d14a9836e7ca0785b2'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
