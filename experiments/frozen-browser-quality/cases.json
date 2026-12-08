@@ -1,0 +1,32 @@
+[
+  {
+    "id": "mixing",
+    "prompt": "A jar contains four red, seven blue, and three green counters. Put two blue counters into a second jar and add one green counter to the first jar. How many counters are in the first jar? Reply with just the integer.",
+    "expected": "13"
+  },
+  {
+    "id": "priority",
+    "prompt": "In a job queue, a smaller number is higher priority. Oak: 3, Fir: 1, Elm: 2. Cancel Fir and add Pine at priority 4. Which job should run first? Reply with just its name.",
+    "expected": "Elm"
+  },
+  {
+    "id": "window",
+    "prompt": "An order qualifies only if it contains strictly more than 6 and strictly fewer than 10 items. Amber has 6 items, Cedar has 8, Reed has 10. Reply with just the name of the qualifying order.",
+    "expected": "Cedar"
+  },
+  {
+    "id": "reading",
+    "prompt": "The sign says: after 18:00, bicycles may enter only through Gate C. Before 18:00, use Gate A. A cyclist arrives at 18:25. What gate applies? Reply with just the letter.",
+    "expected": "C"
+  },
+  {
+    "id": "sequence",
+    "prompt": "Put these events in earliest-to-latest order: Vale at 09:15, Peak at 08:40, Cove at 10:05. Reply with the three names separated by a comma and one space.",
+    "expected": "Peak, Vale, Cove"
+  },
+  {
+    "id": "exception",
+    "prompt": "All lockers lock automatically except the red locker. Rina closes a green locker then closes the red locker. What colour is the locker that did not lock? Reply with just the colour in lowercase.",
+    "expected": "red"
+  }
+]
