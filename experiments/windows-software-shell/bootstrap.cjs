@@ -10,7 +10,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const requireTrue=(v,code)=>{ if(!v)throw Object.assign(Error(),{code}); };
 const asset=name=>Buffer.from(sea.getAsset(name));
 const exact=(b,hash,code)=>{requireTrue(sha(b)===hash,code);return b;};
-function verifiedAssets(read,readiness,notice) {
+function verifiedAssets(read,readiness,notice,instrumented) {
   exact(notice,licenseHash,'SHELL_LICENSE_MISMATCH');
   exact(readiness,readinessHash,'SHELL_READINESS_MISMATCH');
   const manifest=JSON.parse(exact(read('release-manifest.json'),manifestHash,'SHELL_MANIFEST_MISMATCH'));
@@ -24,6 +24,8 @@ function verifiedAssets(read,readiness,notice) {
   }
   // Exact existing opt-in readiness implementation; no runtime/admission changes.
   files.set('backend/readinessReport.js',readiness);
+  files.set('backend/server.js',exact(instrumented,
+    'e7f7065a0843c157983ded078db3935e4e88f8f71fab15a7326468335ed0ba90','SHELL_PHASE_PROBE_MISMATCH'));
   const config=JSON.parse(files.get('backend/config.json'));
   config.webSearch.enabled=false;
   config.outbound={cloud:false};
@@ -54,10 +56,10 @@ async function run() {
     requireTrue(process.platform==='win32'&&process.arch==='x64','SHELL_PLATFORM');
     if(args.length===1&&args[0]==='--node-notices')return void process.stdout.write(exact(asset('node-notices'),licenseHash,'SHELL_LICENSE_MISMATCH'));
     requireTrue(args.length===1&&args[0]==='--run-private-shell','SHELL_EXPLICIT_CONSENT_REQUIRED');
-    files=verifiedAssets(name=>asset('payload/'+name),asset('windows-app-readiness'),asset('node-notices'));
+    files=verifiedAssets(name=>asset('payload/'+name),asset('windows-app-readiness'),asset('node-notices'),asset('shutdown-phase-probe'));
   } else {
     requireTrue(process.platform==='linux'&&args.length===4&&args[0]==='--linux-build-control'&&args.slice(1).every(p.isAbsolute),'SHELL_PLATFORM');
-    files=verifiedAssets(name=>fs.readFileSync(p.join(args[1],name)),fs.readFileSync(args[2]),fs.readFileSync(args[3]));
+    files=verifiedAssets(name=>fs.readFileSync(p.join(args[1],name)),fs.readFileSync(args[2]),fs.readFileSync(args[3]),fs.readFileSync('instrumented-server.js'));
   }
   const stage=fs.mkdtempSync(p.join(safeParent(win),'CHLOQ-Private-Shell-'),{encoding:'utf8'});
   const cleanup=()=>{try{fs.rmSync(stage,{recursive:true,force:true});}catch{}};

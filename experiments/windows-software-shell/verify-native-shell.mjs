@@ -47,7 +47,6 @@ function run(args) {
 }
 async function waitClose(fixture) {
   const r=await Promise.race([fixture.closed,delay(5000,null,{ref:false})]);
-  if(r===null)fixture.child.kill();
   return r;
 }
 const refused = run([]);
@@ -104,12 +103,16 @@ try {
   const ended = await waitClose(fixture);
   assert.ok(ended, JSON.stringify({phase:'stop-timeout',exitCode:fixture.child.exitCode,signalCode:fixture.child.signalCode,stdout:fixture.stdout(),stderr:fixture.stderr()}));
   assert.deepEqual(ended,{code:0,signal:null});
+  const phaseProbe = fixture.stderr().split(/\r?\n/).filter(line => line.includes('"event":"private_shell_shutdown_phase"')).map(line=>JSON.parse(line));
+  assert.ok(phaseProbe.some(row=>row.phase==='app-handler-entered'));
+  assert.ok(phaseProbe.some(row=>row.phase==='http-callback'&&row.outcome==='closed'));
+  assert.ok(phaseProbe.some(row=>row.phase==='exit-code-set'&&row.outcome==='clean'));
   assert.match(fixture.stdout(),/"event":"private_shell_stop","reason":"explicit"/);
   assert.deepEqual(stages(),initial);
   await assert.rejects(request('/'));
   console.log(JSON.stringify({scope:'software-shell-only',platform:'win32',appStartedFromExe:true,
     loopbackUi:true,exactLoopbackSocket:true,privateCloudDenied:true,explicitCloudDenied:true,deterministicLocalText:true,
-    childPathOmitted:true,gracefulStopAndStageCleanup:true,nativeInference:'not_tested',release:'blocked'}));
+    childPathOmitted:true,gracefulStopAndStageCleanup:true,shutdownPhaseTelemetry:true,nativeInference:'not_tested',release:'blocked'}));
 } finally {
   if(fixture.child.exitCode===null && fixture.child.signalCode===null)fixture.child.kill();
 }

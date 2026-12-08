@@ -33,12 +33,14 @@ tar -xzOf postject.tgz package/dist/api.js > postject-api.cjs
 payload="$work/payload-build/payload"
 ./node-linux "$source_checkout/scripts/verify_local_release.mjs" --directory "$payload" --expected-manifest-sha256 8b09c017e09ec78aabef59a72d9d6b201895b7fe1af1cc94439b8bb16ea04cc5
 cp -- "$recipe/bootstrap.cjs" "$recipe/windows-app-readiness.js" "$recipe/smoke.mjs" "$work/"
+CHLOQ_PHASE_ORIGINAL="$payload/backend/server.js" ./node-linux --test "$recipe/transform-shutdown.test.cjs"
+./node-linux "$recipe/transform-shutdown.cjs" "$payload/backend/server.js" instrumented-server.js 9e042c7d0738fd6a9fe3b3e1b2d699fc092ee5c609c9d5896712c77b4749cfa9
 ./node-linux smoke.mjs "$payload"
 ./node-linux "$recipe/prepare.mjs" "$payload" one two
 ./node-linux --experimental-sea-config one.json
 ./node-linux --experimental-sea-config two.json
 cmp one.blob two.blob
-hash bfa64c46976077fc28ffccd05f1004123821ae2cc07c53c9166da2e730244fc3 one.blob
+hash b9d4eeeb55931586eee37e81cbcc1453ead975ff1385096f0bdf1c5a9f8f50d5 one.blob
 mkdir -- "$out"
 exe="$out/chloq-private-shell-win-x64-unsigned.exe"
 python3 -I "$recipe/../windows-packaging/inspect-pe.py" unsigned-copy verified-node.exe "$exe"
