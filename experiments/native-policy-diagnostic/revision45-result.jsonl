@@ -1,0 +1,5 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"isolated_standalone_native_diagnostic","thermalValidation":false,"appAcceptance":false,"startupMs":3647,"context":4096,"fixtureSha256":"a82d0510bb1c05fdad010b685105cb353105ad8ac56cbd84b554c339591b0f09","intendedPairs":1,"outputFormat":"direct_vs_compile_and_execute","diagnosticRequestTimeoutMs":45000,"cache":"q4_0"}
+{"id":"inventory-revision","direct":{"value":{"status":"ok","ids":["J1","J3","J5"]},"format":"json","ms":15916,"finish":"stop","generatedTokens":31,"promptTokens":208,"exact":false},"compiled":{"value":null,"format":"json","ms":13548,"finish":"stop","generatedTokens":27,"promptTokens":216,"proposal":["ok",">","At least 5","<","8","1"],"proposalAccepted":false,"exact":false}}
+{"intendedPairs":1,"pairedCount":1,"sampledPeakRssKiB":3368568,"directExact":0,"compiledExact":0}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}

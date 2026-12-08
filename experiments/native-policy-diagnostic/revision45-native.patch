@@ -1,0 +1,20 @@
+--- native.mjs
++++ native.mjs
+@@ -42,7 +42,7 @@
+   if (!info || !absent()) throw Error('owned group cleanup unverified');
+   return info;
+ }
+-const api = (p,body,signal=AbortSignal.timeout(16000)) =>
++const api = (p,body,signal=AbortSignal.timeout(45000)) =>
+   fetch('http://127.0.0.1:'+port+p,{redirect:'error',signal:AbortSignal.any([deadline.signal,signal]),...(body===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})});
+ const proposalSchema={type:'array',items:{type:'string'},minItems:6,maxItems:6};
+ async function answer(messages,schema) {
+@@ -76,7 +76,7 @@
+   const props=await (await api('/props')).json();
+   const context=props.default_generation_settings?.n_ctx;
+   if(context!==4096)throw Error('wrong context: '+context);
+-  log({scope:'isolated_standalone_native_diagnostic',thermalValidation:false,appAcceptance:false,startupMs:Math.round(performance.now()-start),context,fixtureSha256,intendedPairs:fixture.length,outputFormat:'direct_vs_compile_and_execute',cache:'q4_0'});
++  log({scope:'isolated_standalone_native_diagnostic',thermalValidation:false,appAcceptance:false,startupMs:Math.round(performance.now()-start),context,fixtureSha256,intendedPairs:fixture.length,outputFormat:'direct_vs_compile_and_execute',diagnosticRequestTimeoutMs:45000,cache:'q4_0'});
+   const message=(c,compiled)=>[{role:'user',content:compiled
+     ?c.rule+'\n\nCompile only the active rule. Return a JSON array of exactly six strings: status, lower operator, lower integer, upper operator, upper integer, one exclude tag. Lower operator > or >=, upper < or <=. Use "-" for both fields of an absent bound and for no exclude tag. Status "ok" for one active rule. If competing active rules conflict, return ["conflict","-","-","-","-","-"].'
+     :c.rule+'\n\nRows as [ID, quantity, tags]: '+JSON.stringify(c.data.rows.map(r=>[r.id,r.value,r.tags]))+'\nReturn a JSON object with status "ok" and ids as strings for qualifying rows, or status "conflict" and empty ids if applicable.'}];
