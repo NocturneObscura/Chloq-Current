@@ -5,14 +5,14 @@ import {runtimeAuthorization} from './runtimeAccess.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import {modelTierFromCommand} from './modelAssets.js';
+import {observeOwnedRuntime} from './runtimeObservation.js';
 import { getModelStatus, modelMemoryAdmission } from './modelRegistry.js';
 import { getSystemMetrics } from './hardwareVector.js';
 import { hardwareAdmission } from './admission.js';
 import { capacityLedger } from './capacityLedger.js';
 import { LocalScheduler } from './localScheduler.js';
 import { runtimeLoggingIsPrivate } from './runtimePrivacy.js';
-import { processIdentity, sameProcess } from './processIdentity.js';
+import { sameProcess } from './processIdentity.js';
 import { runtimeTimings } from './runtimeTimings.js';
 import { runtimeCompletion,localResponseContent } from './runtimeCompletion.js';
 import { requestedRuntimeProfile, runtimeProfileMatches } from './runtimeProfile.js';
@@ -56,20 +56,9 @@ function memorySnapshot() {
 }
 
 function ownedRuntimeIdentity() {
-  const pidFile = path.join(root, 'logs', 'llama-server.pid');
-  try {
-    const pid = Number(fs.readFileSync(pidFile, 'utf8').trim());
-    if (!Number.isInteger(pid) || pid <= 1) return null;
-    const identity = JSON.parse(fs.readFileSync(`${pidFile}.identity`, 'utf8'));
-    if (!sameProcess(identity, processIdentity(pid))) return null;
-    const args = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
-    const status=getModelStatus();
-    const executable = fs.realpathSync(`/proc/${pid}/exe`);
-    const configured = fs.realpathSync(status.runtime.executable);
-    return executable===configured&&modelTierFromCommand(args,status)!==null?identity:null;
-  } catch { return null; }
+  try { return observeOwnedRuntime({root,status:getModelStatus()})?.identity??null; }
+  catch { return null; }
 }
-function ownedRuntimePid(){return ownedRuntimeIdentity()?.pid??null;}
 
 async function stopOwnedRuntime(reason,identity=ownedRuntimeIdentity()) {
   if (!identity) return false;
@@ -80,15 +69,11 @@ async function stopOwnedRuntime(reason,identity=ownedRuntimeIdentity()) {
 }
 
 export function localRuntimeObservation() {
-  const pid = ownedRuntimePid();
-  if (!pid) return {status:'unavailable',pid:null,rssMiB:null};
   try {
-    const status=fs.readFileSync(`/proc/${pid}/status`,'utf8');
-    const raw=status.match(/^VmRSS:\s+(\d+) kB$/m);
-    const kb=raw?Number(raw[1]):NaN;
-    return {status:Number.isSafeInteger(kb)?'measured':'unavailable',pid,
-      rssMiB:Number.isSafeInteger(kb)?kb/1024:null};
-  } catch {return {status:'unavailable',pid,rssMiB:null};}
+    const owned=observeOwnedRuntime({root,status:getModelStatus(),withRss:true});
+    if(owned)return {status:owned.rssMiB===null?'unavailable':'measured',pid:owned.identity.pid,rssMiB:owned.rssMiB};
+  } catch { /* configuration or platform does not provide a native observation */ }
+  return {status:'unavailable',pid:null,rssMiB:null};
 }
 
 export async function releaseIdleLocalRuntime() {
@@ -131,12 +116,11 @@ async function loadedModelMatches(tier, signal,checkBudget) {
   checkBudget?.();
   signal?.throwIfAborted();
   const profile = requestedRuntimeProfile();
-  const pid = ownedRuntimePid();
+  const owned=observeOwnedRuntime({root,status:getModelStatus()});
   if (profile.study ? !['3B','4B'].includes(tier) : profile.experimental && tier !== '1B')
     throw new Error('Unsupported tier for experimental runtime profile');
-  if (pid) {
-    const args = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
-    if (!runtimeProfileMatches(args, profile)) return false;
+  if (owned) {
+    if (!runtimeProfileMatches(owned.args, profile)) return false;
   } else {
     if(await healthy(signal,checkBudget,{presenceOnly:true}))throw new Error('Local execution requires a verified CHLOQ-owned runtime');
     return false;
@@ -301,10 +285,9 @@ export async function generateLocalChat({ tier, messages, temperature = 0.5, max
     checkWhole();
     signal.throwIfAborted();
     if (requirePrivateRuntime || requestedRuntimeProfile().experimental) {
-      const pid = ownedRuntimePid();
-      if (!pid) throw new Error('Private execution requires a verified CHLOQ-owned runtime');
-      const args = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
-      if (!runtimeLoggingIsPrivate(args)) {
+      const owned=observeOwnedRuntime({root,status:getModelStatus()});
+      if (!owned) throw new Error('Private execution requires a verified CHLOQ-owned runtime');
+      if (!runtimeLoggingIsPrivate(owned.args)) {
         throw new Error('Restart the owned runtime with prompt logging disabled before private execution');
       }
     }

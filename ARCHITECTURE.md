@@ -1278,6 +1278,13 @@ until recovery succeeds. A changed global PID file cannot redirect recovery.
 This protocol does not assert cleanup of arbitrary subprocess trees. Future
 Windows startup must offer equivalent retained-handle and publication guarantees.
 
+[backend/runtimeObservation.js](backend/runtimeObservation.js) now centralizes
+Linux process, executable, model-tier and optional RSS checks for the resident
+model registry and the local runtime. It rechecks identity after reading those
+details. On Windows it returns unavailable without reading Linux records.
+An observation is not an authorization or a cleanup receipt and cannot clear
+held capacity. Windows native inference remains disabled.
+
 ## Native planning response contracts — 2026-11-23
 
 [backend/planningResponse.js](backend/planningResponse.js) supplies immutable,
