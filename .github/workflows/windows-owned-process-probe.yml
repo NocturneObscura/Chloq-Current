@@ -19,6 +19,7 @@ jobs:
           call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\inert-owned-listener.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-listener.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-listener.obj" /link ws2_32.lib iphlpapi.lib || exit /b 1
           cl /nologo /std:c++17 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\credential_acl_fixture.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-acl.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-acl.obj" /link advapi32.lib shell32.lib ole32.lib uuid.lib || exit /b 1
+          cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\inert-owned-listener-health.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-health.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-health.obj" /link ws2_32.lib iphlpapi.lib || exit /b 1
       - name: Verify retained process, loopback ownership, and synthetic ACL evidence
         shell: pwsh
         run: |
@@ -31,5 +32,6 @@ jobs:
           }
           Assert-ExactReceipt 'chloq-inert-listener.exe' '{"originalHandle":true,"sameFixtureImage":true,"exclusiveLoopback":true,"wrongImageBirthListenerRejected":true,"staleHandleRejected":true,"jobDrained":true,"canaryIntact":true}'
           Assert-ExactReceipt 'chloq-inert-acl.exe' '{"scope":"synthetic_only","current_user_owner":true,"exact_protected_dacl":true,"retained_file_identity":true,"non_reparse":true,"cleanup":true}'
+          Assert-ExactReceipt 'chloq-inert-health.exe' '{"originalHandle":true,"sameFixtureImage":true,"exclusiveLoopback":true,"healthBeforeAfterOwned":true,"healthyReplicaRejected":true,"wrongImageBirthListenerRejected":true,"staleHandleRejected":true,"jobDrained":true,"canaryIntact":true}'
           node --test experiments/windows-job/runtime-contract-seam.test.mjs
           exit $LASTEXITCODE
