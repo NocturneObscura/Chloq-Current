@@ -1,0 +1,38 @@
+name: Trace private CHLOQ package lifecycle
+on:
+  push:
+    branches: [experiment/defensive-package-trace-dec8]
+    paths: [.github/workflows/defensive-package-trace.yml]
+permissions:
+  contents: read
+jobs:
+  trace:
+    if: github.event.before == 'a97c37702bdd209009440741eea5adecc9c3ea9a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'b8280798a811ac9e77440c7803a8c113903acef0'
+          path: exact-source
+          persist-credentials: false
+      - name: Trace owned Node processes during private local browser interaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v strace || sudo apt-get install -y --no-install-recommends strace
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-trace.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(git -C exact-source rev-parse HEAD)" = 'b8280798a811ac9e77440c7803a8c113903acef0'
+          node exact-source/scripts/build_local_release.mjs --out "$work/build" >/dev/null
+          printf '%s  %s\n' '9a733dd1e21beae7c9f63fb320f2aafd56e8e24a70655d998248710ae020bd33' "$work/build/chloq-local-preview.tar.gz" | sha256sum -c
+          mkdir "$work/extracted"
+          tar -xzf "$work/build/chloq-local-preview.tar.gz" --same-permissions --no-same-owner -C "$work/extracted"
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/pip" install --disable-pip-version-check 'playwright==1.62.0'
+          export CHLOQ_CHROME="$(command -v google-chrome)"
+          "$work/venv/bin/python" "harness/experiments/alpha-defensive-fixes/privacy_trace.py" "$work/extracted" '4c813bc8e873aafcac5469c2cce5117e7e478fb358a2a9bc97abb5dd16fc9762' "$work"
