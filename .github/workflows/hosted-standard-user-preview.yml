@@ -1,0 +1,42 @@
+name: Hosted standard-user Windows preview
+on:
+  push:
+    branches: [experiment/hosted-standard-user-preview]
+    paths: [.github/workflows/hosted-standard-user-preview.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.event.before == '504ee78efa92ebe244547b0b80d722e2c0597d3f'
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch one exact private artifact from GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$(cygpath -u "$RUNNER_TEMP")/chloq-standard-user-16145266651.zip"
+          gh api --hostname github.com 'repos/NocturneObscura/Chloq-Current/actions/artifacts/16145266651/zip' > "$archive"
+          printf '%s  %s\n' '12ddd697da04aaa259e45918fdae83ca3cfc755b5e248875abde89a4d506fa05' "$archive" | sha256sum --check -
+      - name: Verify software preview as a disposable Windows standard user
+        shell: powershell
+        env:
+          RUNNER_FLAVOR: windows-2025
+        run: |
+          $ErrorActionPreference='Stop'
+          $archive=Join-Path $env:RUNNER_TEMP 'chloq-standard-user-16145266651.zip'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne '12ddd697da04aaa259e45918fdae83ca3cfc755b5e248875abde89a4d506fa05') { throw 'Wrong artifact ZIP' }
+          $artifact=Join-Path $env:RUNNER_TEMP 'chloq-standard-user-artifact'
+          if (Test-Path -LiteralPath $artifact) { throw 'Artifact destination is not fresh' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $artifact
+          & .\experiments\hosted-standard-user\Verify-HostedStandardUser.ps1 `
+            -AuthorizeEphemeralHostedFixture `
+            -Exe (Join-Path $artifact 'chloq-private-shell-win-x64-unsigned.exe') `
+            -Manifest (Join-Path $artifact 'release-manifest.json') `
+            -Harness '.\experiments\windows-software-preview\Verify-ChloqSoftwareShell.ps1'
