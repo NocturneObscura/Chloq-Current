@@ -245,14 +245,21 @@ if(panel) {
   catalogShow.addEventListener('click',()=>{if(catalogAllowed())catalog.show(privacyScope);});
   catalogClear.addEventListener('click',()=>catalog.clear());
   clearSelection.addEventListener('click',()=>{selection.clear();render(controller.snapshot());});
-  open.addEventListener('change',()=>{if(open.checked)controller.open();else controller.close();});
+  function allowUserClose() {
+    const state=controller.snapshot();
+    const draftAtRisk=panel.open&&state.enabled&&(!state.busy||state.status==='loading')&&!state.privateMode&&!capture&&
+      window.getConversationPrivacyState?.()?.privateMode===false&&!pristineProjectTarget();
+    return !draftAtRisk||window.confirm('Discard your unsaved note draft and close project notes?');
+  }
+  open.addEventListener('change',()=>{
+    if(open.checked)controller.open();
+    else if(allowUserClose())controller.close();
+    else open.checked=controller.snapshot().enabled;
+  });
   // Mouse and keyboard activate the native summary via click. Only an unconfirmed
   // user gesture is cancelled; an actual close always revokes the controller.
   panel.querySelector(':scope > summary')?.addEventListener('click',event=>{
-    const state=controller.snapshot();
-    if(panel.open&&state.enabled&&(!state.busy||state.status==='loading')&&!state.privateMode&&!capture&&
-      window.getConversationPrivacyState?.()?.privateMode===false&&!pristineProjectTarget()&&
-      !window.confirm('Discard your unsaved note draft and close project notes?'))event.preventDefault();
+    if(!allowUserClose())event.preventDefault();
   });
   panel.addEventListener('toggle',()=>{if(!panel.open){catalog.clear();controller.close();}catalogControls();});
   reload.addEventListener('click',()=>controller.reload());fresh.addEventListener('click',clearDraft);

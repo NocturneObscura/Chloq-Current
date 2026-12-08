@@ -67,13 +67,23 @@ function linuxMemory() {
   };
 }
 
+function optionalSensorEntries(root) {
+  try { return fs.readdirSync(root); }
+  catch (error) {
+    if (error.code==='ENOENT'||error.code==='ENOTDIR') return [];
+    throw error;
+  }
+}
+
 export function linuxCpuTemperature() {
   const root = '/sys/class/hwmon';
+  const thermal = '/sys/class/thermal';
   const candidates = [];
   try {
-    for (const entry of fs.readdirSync(root)) {
+    for (const entry of optionalSensorEntries(root)) {
       const dir = path.join(root, entry);
       const chip = readText(path.join(dir, 'name'));
+      if (!chip) return null;
       // Only CPU-specific hwmon drivers establish CPU temperature provenance.
       if (!['k10temp','coretemp','zenpower','k8temp'].includes(chip)) continue;
       for (const file of fs.readdirSync(dir).filter(name => /^temp\d+_input$/.test(name))) {
@@ -83,6 +93,19 @@ export function linuxCpuTemperature() {
         const label = readText(path.join(dir, `${prefix}_label`)) || prefix;
         candidates.push({ value, chip, label, file: path.join(dir, file) });
       }
+    }
+    // Linux's Intel package digital sensor may be exported as a thermal
+    // zone rather than hwmon. Generic ACPI and device zones are not CPU evidence.
+    for (const entry of optionalSensorEntries(thermal)) {
+      if (!/^thermal_zone\d+$/.test(entry)) continue;
+      const dir = path.join(thermal, entry);
+      const chip = readText(path.join(dir, 'type'));
+      if (!chip) return null;
+      if (chip !== 'x86_pkg_temp') continue;
+      const file = path.join(dir, 'temp');
+      const value = Number(readText(file)) / 1000;
+      if (!Number.isFinite(value) || value <= 0 || value >= 150) return null;
+      candidates.push({value,chip,label:'CPU package',file});
     }
   } catch { return null; /* Incomplete CPU sensor enumeration cannot establish safety. */ }
   candidates.sort((a, b) => b.value - a.value);
@@ -139,7 +162,7 @@ async function platformReadings(observedAt) {
       cpu_temp_celsius: temp ? Math.round(temp.value * 10) / 10 : null,
       battery_percent: power.battery, is_plugged_in: power.plugged,
       sources: {
-        cpu_temperature: temp ? stamp('measured', temp.file, observedAt, `${temp.chip} ${temp.label}`) : stamp('unavailable', 'Linux hwmon', observedAt),
+        cpu_temperature: temp ? stamp('measured', temp.file, observedAt, `${temp.chip} ${temp.label}`) : stamp('unavailable', 'Linux CPU sensors', observedAt),
         battery: power.battery != null ? stamp('measured', power.batteryPath, observedAt) : stamp('unavailable', 'Linux power_supply', observedAt),
         power: power.plugged != null ? stamp('measured', power.mainsPath, observedAt) : stamp('unavailable', 'Linux power_supply', observedAt)
       }

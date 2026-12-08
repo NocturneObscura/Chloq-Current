@@ -1,0 +1,37 @@
+name: CHLOQ defensive fixes verification
+on:
+  push:
+    branches: [experiment/alpha-defensive-fixes-dec8]
+    paths: [.github/workflows/alpha-defensive-fixes.yml]
+permissions:
+  contents: read
+jobs:
+  focused:
+    if: github.event.before == '38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm run docs:check && npm run check:web
+      - run: node --test tests/device-model-capabilities.test.mjs tests/thermal-selection.test.mjs tests/thermal-admission.test.mjs tests/universal-hardware-telemetry.test.mjs tests/readiness-report.test.mjs tests/project-memory-checkbox-close.test.mjs tests/project-memory-frontend.test.mjs tests/source-note-draft.test.mjs
+      - name: Exercise the real Chrome note editor on the local app
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-browser.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/pip" install --disable-pip-version-check 'playwright==1.62.0'
+          export CHLOQ_CHROME="$(command -v google-chrome)"
+          "$work/venv/bin/python" experiments/alpha-defensive-fixes/browser_draft.py
+  full:
+    if: github.event.before == '38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm test

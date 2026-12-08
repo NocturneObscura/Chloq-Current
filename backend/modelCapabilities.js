@@ -21,7 +21,7 @@ export function summarizeModelCapabilities({tiers, metrics, reservedMb, coldRequ
       requiredMb, memoryFit, installed:model.state === 'ready', snapshotReady, measuredSkills:null,
       note:nativeSupported !== true ? 'Native process support not verified'
         : runtimePresent !== true ? 'Configured runtime executable is unavailable'
-        : snapshotReady ? 'Files and snapshot checks passed; integrity and execution unverified'
+        : snapshotReady ? 'Hardware and file-presence checks passed; runtime identity and model integrity not checked'
         : model.admission?.reason ?? 'Readiness unknown'}];
   }).sort((a,b)=>a.parametersB-b.parametersB);
   return {scope:'advisory_snapshot', availableMb:available, reservedMb:nonnegative(reservedMb)?reservedMb:null,
