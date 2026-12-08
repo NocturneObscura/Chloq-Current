@@ -144,7 +144,7 @@
     "backend/projectMemoryPaths.js": "e84d16f7720ffb9405c34b1422dc696ba313fc2ac00a4744664894d48528e452",
     "backend/projectMemoryPrivacy.js": "0b7be586aa8e38ad5aaec35029bfbb68f036652373e6afc40ff1af97bb51a735",
     "backend/projectMemorySchema.js": "77af670304d8cdc5ab7921f56327277929fd786c098e8a5308706f486b904752",
-    "backend/projectMemorySnapshots.js": "4b58cfb997b2cbf1f845ff0d634d772bff44e6daf7a77fd180994ef9a39c428a",
+    "backend/projectMemorySnapshots.js": "7345c89d5b99d3aece79ef0d91392a6373fc05064da9c35c679460ae74eeef52",
     "backend/projectMemoryStore.js": "c87bb8c8f29f829e702543099dc4d90d1d02fdbb62ac6f05b3eb590022ee1957",
     "backend/readinessReport.js": "d23bd41bc644a5cbc11b196db371d15c870f6d55aca752f8ad415201f65f6ad6",
     "backend/reasoningBenchmark.js": "20f1509785dd13ff64eb0b0781cdbf4872a8d9936c2ca354a7a11d95e9a2367e",

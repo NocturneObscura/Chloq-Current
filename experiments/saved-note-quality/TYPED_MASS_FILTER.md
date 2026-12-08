@@ -12,11 +12,21 @@ rows, and stale note/rule bindings. It preserves note order. An application
 can render an empty successful result as NONE; it must not render a refusal
 as NONE.
 
-Not integrated. A trusted adapter must authenticate the selected approved
-note and independently resolve the still-active rule, bind both to the
-same interaction, use structured user-authorized inputs only, and recheck
-current authority before publishing. This function compares revision
-bindings already supplied by that adapter; it cannot authenticate them.
+No app route or UI is connected. The branch-only internal adapter runs the
+filter through CHLOQ's existing snapshot manager and recall lease. It takes
+exactly two explicitly selected local-only approvals in one interaction: a
+compact JSON note with kind `mass-rows-v1` and a separate compact JSON rule
+note with kind `mass-rule-v1`. It uses persisted source revision identities;
+prose and ambiguous JSON (including duplicate keys) do not enter the filter.
+The snapshot manager checks authority before the filter and again before
+returning its result. Revoked authority discards an already-computed answer.
+
+`node --test selected-mass-filter.test.mjs` exercises the existing snapshot
+and privacy code with an in-memory store fixture. It checks strict bounds,
+wrong interaction, private scope, unapproved rules, invalidation, outbound
+refusal, and stale authority at publication. This is not a disk-store or
+request-path test. The typed rule must be deliberately selected, not extracted
+from earlier chat.
 Do not derive typed fields from model output or call this evaluator on
 unstructured note text. Do not silently fall back to a plausible range
 when a previous rule cannot be resolved. The ordinary prose case still
