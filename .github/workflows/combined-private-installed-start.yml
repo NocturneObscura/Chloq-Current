@@ -1,0 +1,33 @@
+name: CHLOQ combined candidate installed preview launch
+on:
+  push:
+    branches: [experiment/combined-private-candidate-dec8]
+    paths: [.github/workflows/combined-private-installed-start.yml]
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build and launch the exact installed software
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-launch.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          cp "experiments/combined-private-candidate/check_installed_preview.mjs" "$work/check.mjs"
+          git checkout --detach "e7c1f5032ec0b327ee01a92699a85439585c0a81"
+          test "$(git rev-parse HEAD)" = "e7c1f5032ec0b327ee01a92699a85439585c0a81"
+          node scripts/build_local_release.mjs --out "$work/build" >"$work/build.json"
+          manifest="$(node -p 'require(process.argv[1]).manifestSha256' "$work/build.json")"
+          test "$manifest" = "9b8e56e6bd4836d5080599b226fe57212121a18763ec39344e66bb11bdfb0848"
+          mkdir "$work/unpacked"
+          tar -xzf "$work/build/chloq-local-preview.tar.gz" -C "$work/unpacked"
+          node scripts/install_local_release.mjs --directory "$work/unpacked" --expected-manifest-sha256 "$manifest" --destination "$work/installed"
+          node "$work/check.mjs" "$work/installed"
+          node scripts/verify_local_release.mjs --directory "$work/installed" --expected-manifest-sha256 "$manifest"
