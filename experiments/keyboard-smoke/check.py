@@ -101,10 +101,16 @@ with tempfile.TemporaryDirectory(prefix="chloq-keyboard-live-") as home:
                     expect(mode).to_have_value("local")
                     prompt = page.locator("#prompt-input")
                     prompt.fill("Hello")
-                    with page.expect_response(base + "/api/execute-task") as greeting:
+                    with page.expect_response(base + "/api/orchestrate") as planned, \
+                         page.expect_response(base + "/api/execute-task") as greeting:
                         page.get_by_role("button", name="Send message").click()
+                    assert planned.value.status == 200
+                    denied = {"web": False, "cloud": False}
+                    assert planned.value.request.post_data_json["outboundPermissions"] == denied
+                    metadata = planned.value.json()["metadata"]
+                    assert metadata["outbound_permissions"] == denied
                     assert greeting.value.status == 200
-                    assert greeting.value.request.post_data_json["outboundPermissions"] == {"web": False, "cloud": False}
+                    assert greeting.value.request.post_data_json["interaction"] == metadata["interaction"]
                     result = greeting.value.json()
                     assert result["model_used"] == "local:greeting-rule"
                     assert result["llm_inference"] is False
