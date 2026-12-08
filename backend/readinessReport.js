@@ -86,8 +86,11 @@ export function collectReadiness({registry,config={},projectRoot,tier='3B',profi
   const nodeSupported=!!version&&(Number(version[1])>18||(Number(version[1])===18&&Number(version[2])>=19));
   report.checks.push({id:'node',status:nodeSupported?'present':'unavailable',reason:nodeSupported?null:'UNSUPPORTED_NODE',
     remediation:'Use a supported Node.js version; current source requires at least18.19.'});
-  report.checks.push({id:'platform',status:platform==='linux'?'supported':'unavailable',reason:platform==='linux'?null:'UNSUPPORTED_PLATFORM',
-    remediation:'The current local release target is Linux.'});
+  // The software-only package may read app prerequisites, not qualify Windows inference.
+  const windowsSoftwarePreview=platform==='win32'&&profile==='app'&&env?.CHLOQ_WINDOWS_SOFTWARE_PREVIEW==='1';
+  const appPlatform=platform==='linux'||windowsSoftwarePreview;
+  report.checks.push({id:'platform',status:appPlatform?'supported':'unavailable',reason:appPlatform?null:'UNSUPPORTED_PLATFORM',
+    remediation:windowsSoftwarePreview?'Windows software preview only; no inference is enabled.':'The current local inference release target is Linux.'});
   if(profile==='local')report.checks.push({id:'native_process_control',
     status:nativeRuntimeSupport?.supported===true?'present':'unavailable',
     reason:nativeRuntimeSupport?.supported===true?null:'NATIVE_PROCESS_CONTROL_UNAVAILABLE',
@@ -119,6 +122,6 @@ export function collectReadiness({registry,config={},projectRoot,tier='3B',profi
     remediation:'Execution must recheck actual hardware, reservations, context and ownership; this cold estimate acquires no capacity.'});
   report.checks.push({id:'qualification',status:'not_checked',reason:'QUALIFICATION_NOT_CHECKED',
     remediation:'Artifact presence and absence of a negative hold do not qualify model roles or the runtime.'});
-  if(profile==='app'&&nodeSupported&&platform==='linux') {report.ready=true;report.exitCode=0;}
+  if(profile==='app'&&nodeSupported&&appPlatform) {report.ready=true;report.exitCode=0;}
   return report;
 }
