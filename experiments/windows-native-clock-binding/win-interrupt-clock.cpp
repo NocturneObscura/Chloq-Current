@@ -1,6 +1,7 @@
 // Diagnostic-only synchronous clocks. No file system, network, timers,
 // subprocess or power control. Only the fixed current process/Kernel32 exports.
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
 #include <cstdint>
 #include <cstring>
