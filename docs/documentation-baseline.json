@@ -9,13 +9,13 @@
     "backend/executionOrchestrator.js": "2026-12-04",
     "backend/runtimeOwnerGuard.js": "2026-11-22",
     "scripts/runtime_owner_guard.mjs": "2026-11-22",
-    "backend/localRuntime.js": "2026-11-23",
+    "backend/localRuntime.js": "2026-12-08",
     "backend/cgroupMemory.js": "2026-10-27",
     "backend/hardwareVector.js": "2026-12-08",
     "backend/server.js": "2026-12-05",
     "frontend/app.js": "2026-12-08",
     "backend/fallbackPolicy.js": "2026-10-28",
-    "backend/modelRegistry.js": "2026-11-03",
+    "backend/modelRegistry.js": "2026-12-08",
     "backend/modelAvailability.js": "2026-11-15",
     "backend/modelInvocation.js": "2026-12-04",
     "backend/ollamaProvider.js": "2026-11-02",
@@ -48,7 +48,7 @@
     "scripts/verify_local_release.mjs": "2026-11-03",
     "scripts/start_local_preview.mjs": "2026-11-22",
     "scripts/lib/local_release.mjs": "2026-12-04",
-    "scripts/local_release_files.json": "2026-12-04",
+    "scripts/local_release_files.json": "2026-12-08",
     "backend/evidencePrompt.js": "2026-11-22",
     "scripts/lib/paired_inference.mjs": "2026-11-05",
     "scripts/paired_inference_preflight.mjs": "2026-11-05",
@@ -85,7 +85,8 @@
     "backend/approvedAmountSum.js": "2026-12-03",
     "backend/modelCapabilities.js": "2026-12-08",
     "frontend/modelCapabilities.js": "2026-12-04",
-    "backend/admission.js": "2026-12-08"
+    "backend/admission.js": "2026-12-08",
+    "backend/runtimeObservation.js": "2026-12-08"
   },
   "scope": "Reviewed canonical code/configuration and native launch boundaries; not semantic certification",
   "sources": {
@@ -118,7 +119,7 @@
     "backend/kvMemoryEstimate.js": "dabe2692caa8b2211204c2ce791bad506d85e0d334025d592e8fd14b9dd60a5f",
     "backend/laya.js": "52a312e136837b81c03ff05ccc10e6d40fdb7e68a58d32691827c4fb6227d038",
     "backend/localAccess.js": "a29df88aaaf6eee78b6d2882c626edc72dc9e6eaaa6082c74b0c385c31c41c95",
-    "backend/localRuntime.js": "3f4f29b489909658c23eb88ccdd0f969f463e93423968e0af15f5ce813f73bb2",
+    "backend/localRuntime.js": "5200b45c62eaf8875235550f3853061766d11c530e792e62412208a408dacd51",
     "backend/localScheduler.js": "84cf37a53f21d7175d143675dfe71fa9ff07197a6e2404478e49c4a1f13c251c",
     "backend/localUtilities.js": "c730f30e916f84f0d7cf075c58dad089e2fedf86e1fd1aa6e72dce3a6b11a014",
     "backend/measuredBudget.js": "d8786d069c7db8368fa8c2c61193996e90eeac0a7526ab46dd1dc265c8df1a63",
@@ -126,7 +127,7 @@
     "backend/modelAssets.js": "bb1e545e691bf7f03bee75f0bda929d960a79fea2b5a0f3f7f3e79124ad65535",
     "backend/modelAvailability.js": "ed7d55ad556585a316bca0151247dc3de9351cbda26e7d58be631fe3617619d8",
     "backend/modelInvocation.js": "960321ca0732d6049a623d9ad875eeb72a66d606f82195759fc4bbc05d7a2798",
-    "backend/modelRegistry.js": "1a0ffc3f8df0f6b0e100e5b2c14a90d46bd19f97a897c9505a368239dc200dcf",
+    "backend/modelRegistry.js": "f4b91c74a658b901e83660b9404c93e7491b2ca7bc1982d9859aefd8286d6d23",
     "backend/models.json": "9f5cc34797f6fc76745e888eeacafaea72063ceab741b48dfa3b2aeab9edcc59",
     "backend/nvidiaProvider.js": "8309cb0070ebae7eee8d3f00c4940d5c33e039f33c674c63c2be2b7c86b77c17",
     "backend/ollamaProvider.js": "4ec025c502a2440d1cc4bad72e5a10ec3407ccd63055e12a4d923a0210e30b91",
@@ -187,7 +188,7 @@
     "scripts/lib/local_release.mjs": "04c2829fe831f27e72a4fd6271bbdb6a9399b52555753b47aed332bc26773a76",
     "scripts/lib/paired_inference.mjs": "d7b1afbcea5964708392ecb6822739aad70c65f6e920a805efb7ce78b8958fdf",
     "scripts/lib/trial_runtime_gate.mjs": "ecd548cfbbcc4cd755c4a835d9a22edba720fad56bea91bad6fa22663c4385b0",
-    "scripts/local_release_files.json": "59389216cee4b0e1238ec0c21e7705b8fff4164ff93c78a721bb3bbb3fd4a5cf",
+    "scripts/local_release_files.json": "4f382049b81cf9763e0b8a52f01a003d114fb67b22fae456ed4aca415eb8a800",
     "scripts/paired_inference_preflight.mjs": "4d2232482711e79fd877c0fa260e92f236f410cd36d3c88d349f34113991bdb8",
     "scripts/preserve_project_memory.mjs": "b5e7e713fe5fcfe9dcf096afa6f48a5b49b91f5a9923fcd0ed1e242e49509ab8",
     "scripts/resolve_assets.mjs": "828ce0ae87c28ff902f3c8c94b021f89b698f2b7a8f9758b8fd12f7a15c544ab",
@@ -201,6 +202,7 @@
     "backend/exactArithmetic.js": "420f6d92f8e74fb46625aab0508ea1579115206cc8d2759e55de1e3e410e1dad",
     "backend/approvedAmountSum.js": "afb8f7c27680e349a4e4e094a416e512ea73448896a9f00cd966de1fb56b07bd",
     "backend/modelCapabilities.js": "c59392f9f5f6062f63bdde8d1c369f9b0527419942c609a9b2b7ea69884065df",
-    "frontend/modelCapabilities.js": "538f2067d086a4ff22274f5350cefc36dc21cdd901b304ebf4e5583c1a284027"
+    "frontend/modelCapabilities.js": "538f2067d086a4ff22274f5350cefc36dc21cdd901b304ebf4e5583c1a284027",
+    "backend/runtimeObservation.js": "9e488746bb5f61f9f67ca8ca1187b47291ae0ebf9738e883a938b8dea162d2eb"
   }
 }

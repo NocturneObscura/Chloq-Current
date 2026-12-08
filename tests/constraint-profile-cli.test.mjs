@@ -45,21 +45,31 @@ else if(a[0]==='rm'){s.calls.push('rm');s.removed=true;save();console.log(s.id);
 else if(a[0]==='container'){s.calls.push('ls');save();}
 else {console.error('unexpected fake Docker arguments');process.exitCode=2;}
 `;
-function run(fault){
+function run(fault, uid=1000){
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'chloq-final-review-'));
  const docker=path.join(temp,'docker'),state=path.join(temp,'state.json');
  fs.writeFileSync(docker,'#!'+process.execPath+'\n'+shim,{mode:0o700});
- const result=spawnSync(process.execPath,[runner],{
+ // Downstream tests use a fake Docker executable. Model the qualifying host
+ // UID only inside that fixture child; never alter the real CLI requirement.
+ const identityFixture='data:text/javascript,'+encodeURIComponent('process.getuid=()=>'+uid);
+ const result=spawnSync(process.execPath,['--import',identityFixture,runner],{
   env:{...process.env,PATH:temp+':'+process.env.PATH,CONSTRAINT_REVIEW_STATE:state,CONSTRAINT_REVIEW_FAULT:fault},
   encoding:'utf8',timeout:15000,maxBuffer:65536});
  assert.equal(result.error,undefined,'bounded diagnostic process completed');
  const artifact=result.stdout.match(/Constraint evidence: (.+)/)?.[1];
  assert.ok(artifact,result.stdout+'\n'+result.stderr);
  const receipt=JSON.parse(fs.readFileSync(path.join(artifact,'receipt.json'),'utf8'));
- const dockerState=JSON.parse(fs.readFileSync(state,'utf8'));
+ const dockerState=fs.existsSync(state)?JSON.parse(fs.readFileSync(state,'utf8')):null;
 
  return {result,receipt,dockerState};
 }
+test('a nonqualifying diagnostic UID refuses before consulting Docker',()=>{
+ const {result,receipt,dockerState}=run('writefail',1001);
+ assert.equal(result.status,1);
+ assert.equal(receipt.error,'CONSTRAINT_REQUIRES_LINUX_UID1000');
+ assert.equal(receipt.runs.length,0);
+ assert.equal(dockerState,null);
+});
 test('receipt retains exact owned run after lifecycle evidence/result writes fail',()=>{
  const {result,receipt,dockerState}=run('writefail');
  assert.equal(result.status,1);

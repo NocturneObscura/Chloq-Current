@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { hardwareAdmission } from './admission.js';
-import {resolveModelAssets,modelTierFromCommand} from './modelAssets.js';
-import {processIdentity,sameProcess} from './processIdentity.js';
+import {resolveModelAssets} from './modelAssets.js';
+import {observeOwnedRuntime} from './runtimeObservation.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -37,16 +37,7 @@ export function getModelStatus() {
 }
 
 export function getResidentTier(status = getModelStatus()) {
-  try {
-    const pid = Number(fs.readFileSync(path.join(projectRoot, 'logs', 'llama-server.pid'), 'utf8').trim());
-    if (!Number.isInteger(pid) || pid <= 1) return null;
-    const identity=JSON.parse(fs.readFileSync(path.join(projectRoot,'logs','llama-server.pid.identity'),'utf8'));
-    if(!sameProcess(identity,processIdentity(pid)))return null;
-    const args=fs.readFileSync(`/proc/${pid}/cmdline`,'utf8').split('\0');
-    if(fs.realpathSync(`/proc/${pid}/exe`)!==fs.realpathSync(status.runtime.executable))return null;
-    return modelTierFromCommand(args,status);
-  } catch { /* no CHLOQ-owned resident runtime */ }
-  return null;
+  return observeOwnedRuntime({root:projectRoot,status})?.tier??null;
 }
 
 export function eligibleForMicroTier(task) {

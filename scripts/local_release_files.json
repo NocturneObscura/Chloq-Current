@@ -72,6 +72,7 @@
     "backend/runtimeAccess.js",
     "backend/runtimeCompletion.js",
     "backend/runtimeLaunch.js",
+    "backend/runtimeObservation.js",
     "backend/runtimeOwnerGuard.js",
     "backend/runtimePrivacy.js",
     "backend/runtimeProfile.js",

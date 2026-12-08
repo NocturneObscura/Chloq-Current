@@ -1,0 +1,37 @@
+name: Integrated private release verification
+on:
+  push:
+    branches: [experiment/integrated-release-verification]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'tests/**'
+      - '.github/workflows/integrated-release-verification.yml'
+permissions:
+  contents: read
+jobs:
+  source-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source, hardware observations and advisory UI
+        run: node --test tests/universal-hardware-telemetry.test.mjs tests/hardware-metrics-render.test.mjs tests/device-model-capabilities.test.mjs tests/runtime-observation-platform.test.mjs
+      - name: Start the integrated app, check loopback, and stop it
+        run: node scripts/smoke_app.mjs
+  linux-regression:
+    needs: source-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run full integrated application regression
+        run: npm test
