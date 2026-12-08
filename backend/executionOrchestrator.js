@@ -23,6 +23,7 @@ import {bindOriginalAnswerTask,validationRequiresIntactFallback} from './validat
 import {explicitlyRequestsWebSearch} from './webSearch.js';
 
 const config = getConfig();
+const planningSliceSource='experimental_local_planning_slice';
 
 // Experimental cohort only. This is not a general intent classifier.
 export function isExperimentalIntactDefinition(prompt) {
@@ -114,7 +115,7 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   const runPlanning=work=>slice?slice.run(work):work(options.signal);
   const intactAfterSlice=()=>({
     tasks:[{id:1,description:userPrompt,complexity:null,reasoning_type:'unknown',needs_web:false,depends_on:[]}],
-    decomposition_source:'intact_offline_policy',confidence_is_calibrated:false,
+    decomposition_source:planningSliceSource,confidence_is_calibrated:false,
     fallback_reason:'Local planning slice elapsed; original offline request preserved'
   });
   if (structuredTool) {
@@ -173,7 +174,7 @@ async function orchestrateWithinPolicy(userPrompt, options) {
   // 3. Call Model 2 to validate decomposition
   let valResult = { valid: true, confidence: null, issues: [],
     validation_source: 'bounded_parser_or_simulation', semantic_verdict: 'unverified' };
-  if(['intact_offline_policy','experimental_intact_definition'].includes(decompResult.decomposition_source)) {
+  if(['intact_offline_policy','experimental_intact_definition',planningSliceSource].includes(decompResult.decomposition_source)) {
     valResult.validation_source = decompResult.decomposition_source;
   } else if (!structuredTool && !greetingOnly && !powerTool && options.simulatedComplexity === undefined) {
     try {
@@ -185,7 +186,7 @@ async function orchestrateWithinPolicy(userPrompt, options) {
       assertRequestBudget(options.signal);
       if(slice?.isSliceExpiry(err)) {
         decompResult=intactAfterSlice();
-        valResult={valid:true,confidence:null,issues:[],validation_source:'intact_offline_policy',semantic_verdict:'unverified'};
+        valResult={valid:true,confidence:null,issues:[],validation_source:planningSliceSource,semantic_verdict:'unverified'};
       } else {
         if(err?.code==='REQUEST_CLOCK_UNAVAILABLE')throw err;
         console.warn('[CHLOQ] DECOMPOSITION_VALIDATOR_FAILED');

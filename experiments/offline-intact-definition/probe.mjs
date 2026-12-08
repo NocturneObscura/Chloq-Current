@@ -3,7 +3,9 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const offline = Object.freeze({web:false, cloud:false});
-const marker = 'experimental_intact_definition';
+const definitionMarker = 'experimental_intact_definition';
+const sliceMarker = 'experimental_local_planning_slice';
+const legacySliceReason = 'Local planning slice elapsed; original offline request preserved';
 const budgetMs = 45000;
 export const cases = Object.freeze({
   'parallax': 'Define parallax.',
@@ -19,7 +21,7 @@ function interactionShape(x) {
 
 export async function probe({port, arm, caseId}) {
   if(!Number.isInteger(port)||port<1024||port>65535||
-      !['baseline','candidate'].includes(arm)||!Object.hasOwn(cases,caseId)) throw Error('INVALID_PROBE_ARGUMENTS');
+      !['baseline','candidate','slice'].includes(arm)||!Object.hasOwn(cases,caseId)) throw Error('INVALID_PROBE_ARGUMENTS');
   const origin='http://127.0.0.1:'+port;
   const prompt=cases[caseId];
   const request=(path,signal,body)=>fetch(origin+path,{signal,redirect:'error',
@@ -56,8 +58,12 @@ export async function probe({port, arm, caseId}) {
     if(interactionShape(plan.metadata?.interaction)) authority=plan.metadata.interaction;
     const tasks=plan.decomposition?.tasks;
     const task=tasks?.[0];
-    const correctArm=arm==='candidate' ? plan.metadata?.decomposition_source===marker
-      : typeof plan.metadata?.decomposition_source==='string' && plan.metadata.decomposition_source!==marker;
+    const source=plan.metadata?.decomposition_source;
+    const validationScope=plan.metadata?.validation_scope;
+    const correctArm=arm==='candidate' ? source===definitionMarker
+      : arm==='slice' ? source===sliceMarker && validationScope===sliceMarker
+      : typeof source==='string' && source!==definitionMarker && source!==sliceMarker
+        && validationScope!==sliceMarker && plan.metadata?.decomposition_fallback_reason!==legacySliceReason;
     if(!correctArm||!authority||!Array.isArray(tasks)||tasks.length!==1||task?.id!==1||task.description!==prompt||
       task.hub!=='local'||task.needs_web!==false||
       (task.depends_on!=null&&(!Array.isArray(task.depends_on)||task.depends_on.length!==0))||task.allow9B===true||
@@ -96,7 +102,7 @@ export async function probe({port, arm, caseId}) {
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try {
-    if(process.argv.length!==5)throw Error('Usage: node probe.mjs PORT baseline|candidate CASE_ID');
+    if(process.argv.length!==5)throw Error('Usage: node probe.mjs PORT baseline|candidate|slice CASE_ID');
     console.log(JSON.stringify(await probe({port:Number(process.argv[2]),arm:process.argv[3],caseId:process.argv[4]}),null,2));
   } catch(e) {console.error(e.message);process.exitCode=2;}
 }

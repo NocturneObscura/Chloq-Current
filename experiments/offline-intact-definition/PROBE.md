@@ -1,4 +1,4 @@
-# Compare the offline definition candidate on actual hardware
+# Compare offline routing candidates on actual hardware
 
 Run the server in a dedicated disposable profile from the tested checkout,
 at loopback only, with no provider credentials and `CHLOQ_REQUEST_BUDGET_MS=45000`.
@@ -12,7 +12,17 @@ following already-qualified local setup through CHLOQ's ordinary endpoints.
 node --test probe.test.mjs
 node probe.mjs PORT baseline parallax
 node probe.mjs PORT candidate parallax
+node probe.mjs PORT slice parallax
 ```
+
+The optional `slice` arm is for the separate
+`CHLOQ_EXPERIMENT_LOCAL_PLANNING_SLICE=1` experiment described in
+[PLANNING_SLICE.md](PLANNING_SLICE.md). Leave the definition flag unset for
+this arm. A `slice` response is comparable only when the server acknowledges
+slice expiry with both routing and validation markers. If planning finishes
+normally, it is not counted as this treatment. The baseline rejects both
+the current slice marker and the older slice-timeout reason. Keep a separate
+count of refusals and unmatched trials; do not drop them from a denominator.
 
 Other frozen synthetic requests are `elasticity`, `escape-velocity`, and
 `angular-momentum`. Counterbalance arm order and verify actual residency

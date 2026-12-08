@@ -22,7 +22,7 @@ async function fixture(t,change={}) {
       if(Object.hasOwn(change,'models'))body=change.models;
       if(change.redirect){res.writeHead(302,{Location:'/redirect-canary'});res.end();return;}
     } else if(req.url==='/api/orchestrate') {
-      body={metadata:{interaction,decomposition_source:change.arm??marker,outbound_permissions:dry},
+      body={metadata:{interaction,decomposition_source:change.arm??marker,outbound_permissions:dry,...change.metadata},
         decomposition:{tasks:[{id:1,description:prompt,hub:'local',needs_web:false,
           depends_on:null,reasoning_type:'unknown',selected_model:model.id,...change.task}]}};
     } else if(req.url==='/api/execute-task') {
@@ -99,4 +99,33 @@ test('known not-ready reasons distinguish missing model files from a failed snap
     assert.equal(r.reason,reason);
     assert.doesNotMatch(JSON.stringify(r),/private\/path|untrusted diagnostic text/);
   }
+});
+
+const sliceMarker='experimental_local_planning_slice';
+const legacySliceReason='Local planning slice elapsed; original offline request preserved';
+test('a planning-slice fallback can never be scored as a baseline result',async t=>{
+  for(const change of [
+    {arm:'intact_offline_policy',metadata:{decomposition_fallback_reason:legacySliceReason}},
+    {arm:sliceMarker,metadata:{validation_scope:sliceMarker}},
+  ]){
+    const {hits,opts}=await fixture(t,change);
+    assert.equal((await probe({...opts,arm:'baseline'})).status,'unmatched_plan');
+    assert.deepEqual(hits.map(x=>x[0]),['/api/models','/api/orchestrate','/api/cancel-interaction']);
+  }
+});
+test('slice arm requires its exact metadata; neither an ordinary fallback nor the definition shortcut can satisfy it',async t=>{
+  for(const [change,expected] of [
+    [{arm:sliceMarker,metadata:{validation_scope:sliceMarker}},'answer_for_blind_review'],
+    [{arm:sliceMarker,metadata:{validation_scope:'intact_offline_policy'}},'unmatched_plan'],
+    [{arm:'intact_offline_policy',metadata:{decomposition_fallback_reason:legacySliceReason}},'unmatched_plan'],
+    [{arm:marker},'unmatched_plan'],
+  ]){
+    const {hits,opts}=await fixture(t,change);
+    assert.equal((await probe({...opts,arm:'slice'})).status,expected);
+    assert.equal(hits.some(([path])=>path==='/api/execute-task'),expected==='answer_for_blind_review');
+  }
+});
+test('ordinary offline fallback remains a valid baseline when otherwise paired',async t=>{
+  const {opts}=await fixture(t,{arm:'intact_offline_policy'});
+  assert.equal((await probe({...opts,arm:'baseline'})).status,'answer_for_blind_review');
 });
