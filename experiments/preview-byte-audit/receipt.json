@@ -1,0 +1,22 @@
+{
+  "scope": "exact private preview bytes; static audit, no Windows execution",
+  "artifact": 16150433685,
+  "run": 48024301848,
+  "sourceRevision": "4030320559adae2728aa9876a4f15b973ded06d4",
+  "payloadFiles": 113,
+  "payloadBytes": 759380,
+  "seaAssets": 115,
+  "sha256": "f541fb234b7b0bac7db4d0c42b89962e483d0b866131096d281a3e8aaf0c9954",
+  "seaSha256": "29110ad06a4b0dd87d5ac83bb1f74c65412aad574e66b34e1039190d8a1de1ca",
+  "manifestSha256": "0905df6664ed964fd3c4c015ba35e9418088e6912c9d9308896a7bcf2cbec2a7",
+  "noticeSha256": "ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9",
+  "noticeBytes": 160555,
+  "exactPinnedSourcePayloadEntries": 112,
+  "deterministicallyGeneratedPackageJson": true,
+  "bootstrapMatchesPinnedTemplate": true,
+  "tamperedAssetRefused": true,
+  "credentialShapeFindingFiles": 0,
+  "scriptPayloadContainsReadableSource": true,
+  "installerSigned": false,
+  "legalClearance": false
+}
