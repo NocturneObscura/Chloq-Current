@@ -57,13 +57,13 @@ PROCESS_INFORMATION launch(const std::wstring& args, HANDLE job = nullptr, HANDL
     info.StartupInfo.cb = sizeof(info);
     info.lpAttributeList = attrs.list;
     require(CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, pipe != nullptr,
-                           EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | (job ? CREATE_SUSPENDED : 0), nullptr,
+                           EXTENDED_STARTUPINFO_PRESENT | (job ? CREATE_SUSPENDED : 0), nullptr,
                            nullptr, &info.StartupInfo, &out) != 0, "create suspended owned process");
   } else {
     STARTUPINFOW info{};
     info.cb = sizeof(info);
     require(CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE,
-                           CREATE_NO_WINDOW, nullptr, nullptr, &info, &out) != 0, "create observed process");
+                           0, nullptr, nullptr, &info, &out) != 0, "create observed process");
   }
   return out;
 }
