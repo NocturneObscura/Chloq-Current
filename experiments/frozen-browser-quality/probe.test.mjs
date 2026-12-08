@@ -114,3 +114,11 @@ test('an otherwise completed answer with extra text does not pass the exact orac
   const {opts}=await fixture(t,{result:{output:'The count is '+expected}});
   assert.equal((await probe(opts)).exactPass,false);
 });
+
+test('an explicitly non-inference result marked with the right model earns no score',async t=>{
+  const {opts}=await fixture(t,{result:{llm_inference:false}});
+  const r=await probe(opts);
+  assert.equal(r.status,'no_matching_answer');
+  assert.equal(r.exactPass,undefined);
+  assert.equal(r.actualInferenceProof,'external_required');
+});

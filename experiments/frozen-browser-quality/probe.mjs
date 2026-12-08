@@ -23,7 +23,7 @@ export async function probe({port, arm, caseId}) {
   const {prompt,expected}=cases[caseId];
   const request=(path,signal,body)=>fetch(origin+path,{signal,redirect:'error',
     ...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
-  const common={arm,caseId,budgetMs,corpusSha256,qualification:'not_established'};
+  const common={arm,caseId,budgetMs,corpusSha256,qualification:'not_established',actualInferenceProof:'external_required'};
   const notReady=reason=>({...common,status:'not_ready',stage:'preflight',reason});
   let models;
   try {
@@ -77,7 +77,8 @@ export async function probe({port, arm, caseId}) {
     const answer=await execution.json();
     const totalMs=ms();
     const success=execution.ok&&answer.execution_status==='completed'&&answer.executed_hub==='local'
-      &&answer.web_augmented===false&&answer.model_used===model.id&&
+      &&answer.web_augmented===false&&answer.model_used===model.id
+      &&answer.llm_inference!==false&&answer.execution_kind!=='deterministic_tool'&&
       typeof answer.output==='string'&&answer.output.trim()!==''&&answer.output.length<=16384;
     return {...common,status:totalMs>budgetMs?'timeout':success?'answer_for_blind_review':'no_matching_answer',
       stage,http:execution.status,modelId:model.id,planningMs,totalMs,

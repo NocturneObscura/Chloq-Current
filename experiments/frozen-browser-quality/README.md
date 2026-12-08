@@ -3,7 +3,9 @@
 This is a private acceptance kit, **not a result**. Keep this kit in the test
 operator's checkout, not in model inputs. Corpus SHA-256:
 `68bb27bd04e1b44777f54436c9a2c92cee08b9b716f17953a7ea1f005c0c45ec`.
-A software fixture's success does not qualify inference.
+A software fixture's success does not qualify inference. These newly authored
+cases are frozen from CHLOQ tuning at this point, not known to be unseen by the
+upstream model during pretraining.
 
 On a qualified Linux host with a reviewed native runtime and verified
 `smollm3-3b` files, run the **same** experimental source
@@ -21,13 +23,15 @@ node experiments/frozen-browser-quality/probe.mjs PORT baseline mixing
 node experiments/frozen-browser-quality/probe.mjs PORT candidate mixing
 ```
 
-Run all six case IDs in each arm, with at least three independently cold trials
-per case. Randomize order across matched isolated starts, record warm repeats
+Run all six case IDs in each arm, with exactly three independently cold trials
+per case (18 per arm). No retries after inspecting a result. Randomize order across matched isolated starts, record warm repeats
 separately, and independently record that the model process was not resident at
 cold start and actually stopped after each trial. The probe checks public model
 readiness, explicit Local Only permissions, and the server-issued interaction;
 it does not prove genuine temperature readings, OS egress denial, warm/cold state
-or native cleanup. A separate OS receipt must cover these.
+or native cleanup. The real API does not emit an affirmative native-inference
+flag on every normal worker result, so an independent OS/runtime receipt must
+cover actual inference as well as these checks.
 
 Decision: a candidate pass on this limited screen requires all six exact
 answers in every cold repeat, each within the original 45-second end-to-end
