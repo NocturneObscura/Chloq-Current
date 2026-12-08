@@ -1,0 +1,88 @@
+name: Fresh integrated software-only EXE
+on:
+  push:
+    branches: [experiment/fresh-integrated-exe]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fresh-integrated-exe-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PINNED_SOURCE: 9cb101671de5f9b404f233c136ad5639f4839487
+jobs:
+  build:
+    if: github.ref == 'refs/heads/experiment/fresh-integrated-exe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      exe_sha: ${{ steps.build.outputs.exe_sha }}
+      frontend_sha: ${{ steps.build.outputs.frontend_sha }}
+      frontend_bytes: ${{ steps.build.outputs.frontend_bytes }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PINNED_SOURCE }}
+          path: pinned-source
+          persist-credentials: false
+      - name: Cross-build an exact software-only x64 Windows EXE
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          out="$RUNNER_TEMP/fresh-integrated-exe"
+          bash experiments/fresh-integrated-exe/build.sh "$GITHUB_WORKSPACE/pinned-source" "$work" "$out" "$PINNED_SOURCE"
+          read -r exe_sha _ < <(sha256sum "$out/chloq-private-shell-win-x64-unsigned.exe")
+          read -r frontend_sha _ < <(git -C pinned-source show HEAD:frontend/app.js | sha256sum)
+          frontend_bytes=$(git -C pinned-source cat-file -s HEAD:frontend/app.js)
+          [[ "$exe_sha" =~ ^[a-f0-9]{64}$ && "$frontend_sha" =~ ^[a-f0-9]{64}$ && "$frontend_bytes" =~ ^[0-9]+$ ]]
+          printf 'exe_sha=%s\nfrontend_sha=%s\nfrontend_bytes=%s\n' "$exe_sha" "$frontend_sha" "$frontend_bytes" >> "$GITHUB_OUTPUT"
+          cat "$work/verified-receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fresh-integrated-private-software-exe
+          path: ${{ runner.temp }}/fresh-integrated-exe/chloq-private-shell-win-x64-unsigned.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: fresh-integrated-private-software-exe
+          path: ${{ runner.temp }}/fresh-integrated-exe
+      - name: Verify launch, privacy, explicit Stop, cleanup and a fresh restart
+        shell: powershell
+        env:
+          EXPECTED_EXE: ${{ needs.build.outputs.exe_sha }}
+          EXPECTED_FRONTEND: ${{ needs.build.outputs.frontend_sha }}
+          EXPECTED_BYTES: ${{ needs.build.outputs.frontend_bytes }}
+          RUNNER_FLAVOR: ${{ matrix.runner }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSEdition -cne 'Desktop') { throw 'Requires stock Windows PowerShell' }
+          $exe = Join-Path $env:RUNNER_TEMP 'fresh-integrated-exe/chloq-private-shell-win-x64-unsigned.exe'
+          $argsForCheck = @{
+            Exe=$exe; ExpectedExeSha256=$env:EXPECTED_EXE
+            ExpectedFrontendSha256=$env:EXPECTED_FRONTEND; ExpectedFrontendBytes=[int]$env:EXPECTED_BYTES
+            ExpectedSourceRevision=$env:PINNED_SOURCE
+            HostedServerComparison=($env:RUNNER_FLAVOR -ceq 'windows-2025')
+          }
+          for ($n=1; $n -le 2; $n++) {
+            Write-Output "Private software shell cycle $n"
+            & .\experiments\fresh-integrated-exe\Verify-ChloqSoftwareShell.ps1 @argsForCheck
+          }
