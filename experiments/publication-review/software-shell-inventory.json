@@ -1,0 +1,734 @@
+{
+  "artifactSha256": "cf0af7d084174560517ac86c1602a87cbb0eeef7abfb3aefce2d23afd6172f75",
+  "blobSha256": "bfa64c46976077fc28ffccd05f1004123821ae2cc07c53c9166da2e730244fc3",
+  "classification": [
+    {
+      "component": "Node.js 24.22.3 win-x64",
+      "role": "bundled base PE; upstream LICENSE embedded and hash-checked",
+      "unmodifiedNodeExeSha256": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",
+      "upstreamArchiveSha256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f"
+    },
+    {
+      "component": "Node.js 24.22.3 linux-x64",
+      "role": "build only"
+    },
+    {
+      "component": "postject 1.0.0-alpha.6",
+      "role": "hashed injector used at build only; injector JS not an expected asset"
+    },
+    {
+      "component": "CHLOQ and Windows packaging shims",
+      "role": "bundled; public source exposure and third-party provenance require review"
+    },
+    {
+      "component": "models / native inference runtime",
+      "role": "not in reviewed asset set"
+    }
+  ],
+  "completePEVerification": "Run pinned inspect-pe.py verify-injected separately. This script checks reviewed configuration and exact byte presence, not parsing all SEA internals.",
+  "embeddedMainCount": 1,
+  "exposure": "Readable application sources are embedded. This inventory is private.",
+  "files": [
+    {
+      "bytes": 6901,
+      "kind": "embedded-sea-entrypoint",
+      "name": "bootstrap.cjs",
+      "sha256": "e4eed38d7b70fd98d2969fcbf8719927926e36b4f9c7db3707ff4e4010e2fce1"
+    },
+    {
+      "bytes": 160555,
+      "kind": "bundled-upstream-notices",
+      "name": "node-notices",
+      "sha256": "ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9"
+    },
+    {
+      "bytes": 14521,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/README.md",
+      "sha256": "a008bf65b39244114b5cb2683ec7d83ac9e0b7bfbb65059616f43978eea6ee28"
+    },
+    {
+      "bytes": 2628,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/adaptiveReserve.js",
+      "sha256": "d83d5dc1bee5dbbf7736689490ed5433a10f60006d2a985a875a8acce55e8c77"
+    },
+    {
+      "bytes": 966,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/admission.js",
+      "sha256": "7d31003a79be06d6ad4bfc8f3ee630a74e5918fed3249bc7dce82f061ddb81c2"
+    },
+    {
+      "bytes": 968,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/approvedAmountSum.js",
+      "sha256": "afb8f7c27680e349a4e4e094a416e512ea73448896a9f00cd966de1fb56b07bd"
+    },
+    {
+      "bytes": 2188,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/boundedResponse.js",
+      "sha256": "427d90604a00c5be01d5e20929d1daa8250dc9d439561d52f44cdec9bad8145b"
+    },
+    {
+      "bytes": 984,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/boundedTraceStore.js",
+      "sha256": "135b0aeae9df82bcede56c47416d3a43aafef405319ba9c3d8f084143579cd33"
+    },
+    {
+      "bytes": 1308,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/capacityLedger.js",
+      "sha256": "5fa57f8a8cdc5ca6b5ecfd65511858af34f1cd976a1ddbb40678a7fb9fd91a71"
+    },
+    {
+      "bytes": 4894,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/cgroupMemory.js",
+      "sha256": "50b43fc43cb6adf373044174bd73f9cde1cee0663d113bb20009dba7008d09fc"
+    },
+    {
+      "bytes": 1582,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/cloudCompletion.js",
+      "sha256": "6a306cb77db365e10f2cf273d5747d87ed9603f9aaaee9dad8a015b131ec0dca"
+    },
+    {
+      "bytes": 1573,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/complexityAdjuster.js",
+      "sha256": "f4a99341826c84edc093baab35c9df41e52bcbbba3a290a22bd62d4667871431"
+    },
+    {
+      "bytes": 2402,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/config.js",
+      "sha256": "eca6eaf0ce1e5ab67c407998551d716a0707287f5a50e3a662d56b4cca3d5470"
+    },
+    {
+      "bytes": 1313,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/config.json",
+      "sha256": "483dac8fd66f22442bac79a0d44f12ca138c671299381c22c8e3936296e750ae"
+    },
+    {
+      "bytes": 2782,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/contextProbe.js",
+      "sha256": "8330f791c15f129e3e3f3355d53ca9b65c7287b33a9b66b390b87300bb2f4e3d"
+    },
+    {
+      "bytes": 1526,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/conversationContext.js",
+      "sha256": "bb42053bdb1c2cc018008d57b7c1ef9dcb0f057a165d930a70a22345dc93aa62"
+    },
+    {
+      "bytes": 7852,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/decompositionValidator.js",
+      "sha256": "86f491772aeac49180d21c881a92ec1123c9de5a0db7b842b1b038e30b490394"
+    },
+    {
+      "bytes": 1404,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/elapsedBudget.js",
+      "sha256": "372ad05dc9b4ed5da30799327a72eff74bf7b74cb3c6db9743ee0a744ceac003"
+    },
+    {
+      "bytes": 3071,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/evidencePrompt.js",
+      "sha256": "004282939a8985e6fd875c638f4435afb677f6d4998e634d03934c4e9fd38301"
+    },
+    {
+      "bytes": 3025,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/exactArithmetic.js",
+      "sha256": "420f6d92f8e74fb46625aab0508ea1579115206cc8d2759e55de1e3e410e1dad"
+    },
+    {
+      "bytes": 3296,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/exactTools.js",
+      "sha256": "5e8f5e930cc9986ee14d6f1c7cb9fb99b1ed707c89fc9bc714be38ce67edddab"
+    },
+    {
+      "bytes": 1424,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/executionBudget.js",
+      "sha256": "d3a5a2d683e83890b1756ff71160dc7d198c20e9c145175b78a8ae3c128a77a1"
+    },
+    {
+      "bytes": 20701,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/executionOrchestrator.js",
+      "sha256": "d2d793ad0b522492ddd5089f1ca0b034e6cd9cffa5eb7b1c64fde9eaaa76fa4d"
+    },
+    {
+      "bytes": 1426,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/fallbackPolicy.js",
+      "sha256": "7388e03acc3eafb4a74b757a14f428c8fa20458c2c41ba79f5c071fedd7e207c"
+    },
+    {
+      "bytes": 4023,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/frozenEvidence.js",
+      "sha256": "076f20e48bb7042545082affd63b1048f5af92c00378a9018d330f11a96307aa"
+    },
+    {
+      "bytes": 1593,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/geminiProvider.js",
+      "sha256": "2a6467c7f026d8de8f923f1069b94a7af1aadc045e5821da1dc5bc8da687aa70"
+    },
+    {
+      "bytes": 6875,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/graphExecutor.js",
+      "sha256": "80c1f60e64e6aa1a234ba13e189ab5350b87494d11a923a6b1c4b7b8c6cb9781"
+    },
+    {
+      "bytes": 12119,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/hardwareVector.js",
+      "sha256": "bbe664901a4e2adec584547c67a87662766194d51c3e76472b2cedc513153cef"
+    },
+    {
+      "bytes": 4252,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/headroomReserve.js",
+      "sha256": "b60d6479b64417828efac7e94e757e0abde0b763331f3f4d12a2d6492566181d"
+    },
+    {
+      "bytes": 16513,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/interactionBudget.js",
+      "sha256": "91220e5865177cb8be0c7afdd1ccf820bb99357e1dbdd43f5a27bd851a251395"
+    },
+    {
+      "bytes": 11814,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/keyStore.js",
+      "sha256": "b9d34da6327db6fc70748ab6c0261b49ccaa2e5990feee7fae37f12e6c9faa38"
+    },
+    {
+      "bytes": 1780,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/kvMemoryEstimate.js",
+      "sha256": "dabe2692caa8b2211204c2ce791bad506d85e0d334025d592e8fd14b9dd60a5f"
+    },
+    {
+      "bytes": 4278,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/laya.js",
+      "sha256": "52a312e136837b81c03ff05ccc10e6d40fdb7e68a58d32691827c4fb6227d038"
+    },
+    {
+      "bytes": 932,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/localAccess.js",
+      "sha256": "a29df88aaaf6eee78b6d2882c626edc72dc9e6eaaa6082c74b0c385c31c41c95"
+    },
+    {
+      "bytes": 21917,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/localRuntime.js",
+      "sha256": "3f4f29b489909658c23eb88ccdd0f969f463e93423968e0af15f5ce813f73bb2"
+    },
+    {
+      "bytes": 2390,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/localScheduler.js",
+      "sha256": "84cf37a53f21d7175d143675dfe71fa9ff07197a6e2404478e49c4a1f13c251c"
+    },
+    {
+      "bytes": 500,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/localUtilities.js",
+      "sha256": "c730f30e916f84f0d7cf075c58dad089e2fedf86e1fd1aa6e72dce3a6b11a014"
+    },
+    {
+      "bytes": 1346,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/measuredBudget.js",
+      "sha256": "d8786d069c7db8368fa8c2c61193996e90eeac0a7526ab46dd1dc265c8df1a63"
+    },
+    {
+      "bytes": 3630,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/memoryTelemetry.js",
+      "sha256": "59daabdbaf3f6a50b695b90ac31010d98dc3d3a8346ed0107df10272635f079f"
+    },
+    {
+      "bytes": 4665,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/modelAssets.js",
+      "sha256": "bb1e545e691bf7f03bee75f0bda929d960a79fea2b5a0f3f7f3e79124ad65535"
+    },
+    {
+      "bytes": 1598,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/modelAvailability.js",
+      "sha256": "ed7d55ad556585a316bca0151247dc3de9351cbda26e7d58be631fe3617619d8"
+    },
+    {
+      "bytes": 2147,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/modelCapabilities.js",
+      "sha256": "86b613a9fbfbc2e95e015f061da6c127ae639a24438e3b0cc5293c046663eab8"
+    },
+    {
+      "bytes": 7486,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/modelInvocation.js",
+      "sha256": "960321ca0732d6049a623d9ad875eeb72a66d606f82195759fc4bbc05d7a2798"
+    },
+    {
+      "bytes": 5899,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/modelRegistry.js",
+      "sha256": "1a0ffc3f8df0f6b0e100e5b2c14a90d46bd19f97a897c9505a368239dc200dcf"
+    },
+    {
+      "bytes": 2999,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/models.json",
+      "sha256": "9f5cc34797f6fc76745e888eeacafaea72063ceab741b48dfa3b2aeab9edcc59"
+    },
+    {
+      "bytes": 5286,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/nvidiaProvider.js",
+      "sha256": "8309cb0070ebae7eee8d3f00c4940d5c33e039f33c674c63c2be2b7c86b77c17"
+    },
+    {
+      "bytes": 2200,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/ollamaProvider.js",
+      "sha256": "4ec025c502a2440d1cc4bad72e5a10ec3407ccd63055e12a4d923a0210e30b91"
+    },
+    {
+      "bytes": 2449,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/outboundPolicy.js",
+      "sha256": "8872810633a2790bc9f83fb730dcf54eaad2e5462678088ba27acd9749688452"
+    },
+    {
+      "bytes": 2123,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/outcomeLogger.js",
+      "sha256": "422c975b180a876bb284a400de4ddd0424ad531c01a6621cc525fd1ff7242462"
+    },
+    {
+      "bytes": 2984,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/parallelPlanner.js",
+      "sha256": "d8e6eb705a225b1bf519998c07e21411dad7f0ea8da1b2fe786a69a0317cb165"
+    },
+    {
+      "bytes": 1926,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/planningResponse.js",
+      "sha256": "04263c43eaeb9fa9452ba44e483acb29dd812dd12bc5ac484bd262998e554da9"
+    },
+    {
+      "bytes": 5188,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/platform/linuxRuntimeLaunch.js",
+      "sha256": "c334fa21b4c3e481866092ed08b4f497790f130542f7b43b9829804d776f5372"
+    },
+    {
+      "bytes": 2088,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/platform/linuxRuntimeTermination.js",
+      "sha256": "d7e257348721b46f26c9f5cf95b8f6c7e7764dca61ff6499402fc55572876761"
+    },
+    {
+      "bytes": 3418,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/privacyBoundary.js",
+      "sha256": "c68f616a38709333c43f3cdc999f6f67c0ddce1e2b6f614221b36a88abee28b6"
+    },
+    {
+      "bytes": 6158,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/privateExecution.js",
+      "sha256": "2a34a9f5e0a5fa2535f955d160516a03c46c9bd087baf07dea6e1abf76471144"
+    },
+    {
+      "bytes": 1074,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/processIdentity.js",
+      "sha256": "58f37ca778ef539b042aeb17105111e52e2114e00e82dd1f4690537bd52f0bf1"
+    },
+    {
+      "bytes": 2296,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemoryCommands.js",
+      "sha256": "f35260c1c4dca37935a1998efed8052b65c12f3ddd9d756a54a784b76bed8143"
+    },
+    {
+      "bytes": 6040,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemoryContext.js",
+      "sha256": "af44b696c4e792bfd82d144f27bdc885fe6d3f08012442361c03dee275556ba9"
+    },
+    {
+      "bytes": 5889,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemoryExport.js",
+      "sha256": "79ae9722ddc2605c248d2634c08e63ac0b6b15ed04fc5c4fd02de9be5bacaf82"
+    },
+    {
+      "bytes": 14057,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemoryImport.js",
+      "sha256": "bbe2279ca59321391ddbbde510d1d38b2c959872f82084e445afba484d883c74"
+    },
+    {
+      "bytes": 3176,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemoryPaths.js",
+      "sha256": "e84d16f7720ffb9405c34b1422dc696ba313fc2ac00a4744664894d48528e452"
+    },
+    {
+      "bytes": 4035,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemoryPrivacy.js",
+      "sha256": "0b7be586aa8e38ad5aaec35029bfbb68f036652373e6afc40ff1af97bb51a735"
+    },
+    {
+      "bytes": 6322,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemorySchema.js",
+      "sha256": "77af670304d8cdc5ab7921f56327277929fd786c098e8a5308706f486b904752"
+    },
+    {
+      "bytes": 11807,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemorySnapshots.js",
+      "sha256": "4b58cfb997b2cbf1f845ff0d634d772bff44e6daf7a77fd180994ef9a39c428a"
+    },
+    {
+      "bytes": 20409,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/projectMemoryStore.js",
+      "sha256": "c87bb8c8f29f829e702543099dc4d90d1d02fdbb62ac6f05b3eb590022ee1957"
+    },
+    {
+      "bytes": 9097,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/readinessReport.js",
+      "sha256": "d23bd41bc644a5cbc11b196db371d15c870f6d55aca752f8ad415201f65f6ad6"
+    },
+    {
+      "bytes": 8151,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/reasoningBenchmark.js",
+      "sha256": "20f1509785dd13ff64eb0b0781cdbf4872a8d9936c2ca354a7a11d95e9a2367e"
+    },
+    {
+      "bytes": 2537,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/reasoningStudy.js",
+      "sha256": "e83b24973917e8a8e7ec4d8623753c134e17db7b7f5d377dc07b73c3cde6024a"
+    },
+    {
+      "bytes": 3340,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/requestCancellation.js",
+      "sha256": "d73569d83d4255e10be4863550f7d3a3700cf721e9237194dc954ee78808944c"
+    },
+    {
+      "bytes": 5486,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/routingAlgorithm.js",
+      "sha256": "f44de3732dc8d199d5a91d5a2b186396b0b3e1a3a3abcc1f93e332cb05a230eb"
+    },
+    {
+      "bytes": 2100,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/routingTrace.js",
+      "sha256": "34ae74327cd564400725e28e8015cdfc893cb2196271920d6b7640e53e952b84"
+    },
+    {
+      "bytes": 5190,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimeAccess.js",
+      "sha256": "6f4df765f625f39ad3a0b496978d7460960977875279c793600bdf9d1b9b72d7"
+    },
+    {
+      "bytes": 1679,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimeCompletion.js",
+      "sha256": "b1f4a59a115b122d8d92169bae66f5dbdb16d0fd6c2fe33c240224d2c9fa5f2d"
+    },
+    {
+      "bytes": 640,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimeLaunch.js",
+      "sha256": "c2a07e7b3667e642d265ebc76be8a5f4f301555b3c427b4ba0af3227ada83cc4"
+    },
+    {
+      "bytes": 4481,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimeOwnerGuard.js",
+      "sha256": "52b1e8ed2edf93d9ba7eb5b4bd22b13485a319754bca3b163513ce6016001a58"
+    },
+    {
+      "bytes": 583,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimePrivacy.js",
+      "sha256": "03587f8af2bb15f40fc0c2613e44a1c0f2cc5ebf1b7de22594d4c7adadb4cc35"
+    },
+    {
+      "bytes": 2417,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimeProfile.js",
+      "sha256": "1ef54fdcdf81aaba87091b04598c3f2a314f2a56f912f885be3688fb025917ec"
+    },
+    {
+      "bytes": 829,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimeTermination.js",
+      "sha256": "bf66b38d6a376f40b42e25bad81e694402449116238362e9d1819e54bfa9e246"
+    },
+    {
+      "bytes": 558,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/runtimeTimings.js",
+      "sha256": "865b71ffc1ca716214452f633bb2126b048fc21b79cd58cc170c4e6fe2921dcd"
+    },
+    {
+      "bytes": 67721,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/server.js",
+      "sha256": "9e042c7d0738fd6a9fe3b3e1b2d699fc092ee5c609c9d5896712c77b4749cfa9"
+    },
+    {
+      "bytes": 2724,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/structuredToolPlanner.js",
+      "sha256": "11c8850c816fef3223721af95d3a650601a2c461df765b081915eb31a94cf816"
+    },
+    {
+      "bytes": 24060,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/taskDecomposer.js",
+      "sha256": "048f3affc6a83db6260bc4a14c72aaf2a7ec399967358195113016f0550031af"
+    },
+    {
+      "bytes": 5122,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/taskGraph.js",
+      "sha256": "a45ce2bdcfdb048262da3e050034c708d7f15a4096cb87c835ed77fa4717026c"
+    },
+    {
+      "bytes": 5412,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/toolRegistry.js",
+      "sha256": "fc76057efc9f31601f98606cdd426ce4d2b0e198b51f1dbd0c22e91f995783e2"
+    },
+    {
+      "bytes": 2761,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/traceRetention.js",
+      "sha256": "6d2a5cca347d691ba01af66e0bfa9f903087fe8e53e471913d4049f1fa0c6cb6"
+    },
+    {
+      "bytes": 2243,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/validationPolicy.js",
+      "sha256": "b3c28657a8fe5dd46cb8a5ad5e5f74a99958b6e57cc9eb314fa69acffcdec270"
+    },
+    {
+      "bytes": 1264,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/verifiedAssembly.js",
+      "sha256": "852ccbeeef6d6abf302a1c0de08c8e0742836aa54773bbaaed41c2da2340da50"
+    },
+    {
+      "bytes": 14912,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/backend/webSearch.js",
+      "sha256": "953a7fbd1f8c7cc53fde2c2ce1f21c81c7a028257994747a7a45cc24a548e2e3"
+    },
+    {
+      "bytes": 14521,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/docs/LOCAL_PREVIEW.md",
+      "sha256": "a008bf65b39244114b5cb2683ec7d83ac9e0b7bfbb65059616f43978eea6ee28"
+    },
+    {
+      "bytes": 80818,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/app.js",
+      "sha256": "b3d522fad6d209f54737f8d419c3740ff1c18a726e23c482ad89be1f87881d6b"
+    },
+    {
+      "bytes": 1977,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/imageAttachment.js",
+      "sha256": "a2ddf91bc18c3c6d4791131d862530b9b623408d1ed35448382c4a8d240b890c"
+    },
+    {
+      "bytes": 23199,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/index.html",
+      "sha256": "cdf9642187d77eda1e3bb0683a2519658e65463963f3a9e722e3af6562f8a224"
+    },
+    {
+      "bytes": 1820,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/modelCapabilities.js",
+      "sha256": "538f2067d086a4ff22274f5350cefc36dc21cdd901b304ebf4e5583c1a284027"
+    },
+    {
+      "bytes": 16209,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/projectMemory.js",
+      "sha256": "5f4be84c052f57b433d311ff8121b5ecb12400440be4a2fa93b2d6bc279064e8"
+    },
+    {
+      "bytes": 21534,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/projectMemoryPanel.js",
+      "sha256": "568874449da95f2734d4933e6750be4fdd03cb60e96fa35c5cc1cbb55c98c0e3"
+    },
+    {
+      "bytes": 7574,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/searchSources.js",
+      "sha256": "b452905eda40ff6c70acc636b32bec9af67f4e14e19f0c638b7bd4815932038f"
+    },
+    {
+      "bytes": 38869,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/frontend/style.css",
+      "sha256": "2094e7818b7b6201277210967c1da9935e377cdee15287f519770dbb5cd9ca77"
+    },
+    {
+      "bytes": 307,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/package.json",
+      "sha256": "1a2480be123ee394e04a81cdb95c8e35eb583e20cbbb410f243426f504ede9f5"
+    },
+    {
+      "bytes": 35707,
+      "kind": "source-manifest",
+      "name": "payload/release-manifest.json",
+      "sha256": "8b09c017e09ec78aabef59a72d9d6b201895b7fe1af1cc94439b8bb16ea04cc5"
+    },
+    {
+      "bytes": 831,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/build_local_release.mjs",
+      "sha256": "c8c3275552f96898e2e76f67751db799adafe93efa3eafc97183a8667f8511aa"
+    },
+    {
+      "bytes": 2793,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/doctor.mjs",
+      "sha256": "f2d0a440c23d6bc667b071de57d40b03a612aa4a66aa36bd90989fe75a1c5870"
+    },
+    {
+      "bytes": 3579,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/download_models.sh",
+      "sha256": "462ccdc45e7ccadeea38fbf1bc1f459721e113dec0757907607812dfdbdd58a7"
+    },
+    {
+      "bytes": 1950,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/import_project_memory.mjs",
+      "sha256": "4c6a3bd50103d402ee4b7840631bdbb1f7a9a7f65c77f5d14b3641ccad28f02f"
+    },
+    {
+      "bytes": 947,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/install_local_release.mjs",
+      "sha256": "410af0f26b922b2d45a30f7c68483059f89b6bd02acd1318dff9d21d2277a3e0"
+    },
+    {
+      "bytes": 19066,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/lib/local_release.mjs",
+      "sha256": "04c2829fe831f27e72a4fd6271bbdb6a9399b52555753b47aed332bc26773a76"
+    },
+    {
+      "bytes": 3200,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/lib/trial_runtime_gate.mjs",
+      "sha256": "ecd548cfbbcc4cd755c4a835d9a22edba720fad56bea91bad6fa22663c4385b0"
+    },
+    {
+      "bytes": 3835,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/local_release_files.json",
+      "sha256": "59389216cee4b0e1238ec0c21e7705b8fff4164ff93c78a721bb3bbb3fd4a5cf"
+    },
+    {
+      "bytes": 1660,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/preserve_project_memory.mjs",
+      "sha256": "b5e7e713fe5fcfe9dcf096afa6f48a5b49b91f5a9923fcd0ed1e242e49509ab8"
+    },
+    {
+      "bytes": 1144,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/resolve_assets.mjs",
+      "sha256": "828ce0ae87c28ff902f3c8c94b021f89b698f2b7a8f9758b8fd12f7a15c544ab"
+    },
+    {
+      "bytes": 1781,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/runtime_owner_guard.mjs",
+      "sha256": "cdc4ded722e594d4de6f22c6cfb3c5231ecb8bc9a3cfb91ad56d4aa2389c6a52"
+    },
+    {
+      "bytes": 1169,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/start_local_preview.mjs",
+      "sha256": "6fd63a5fc496e43b5d34b390a14c42f430356924915c1f4a3aff75c69e80315a"
+    },
+    {
+      "bytes": 9801,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/start_model_server.sh",
+      "sha256": "32359705d9eba007c4e3d3222d35f38697c0b51f92d8f63f99cc48e4e0d369c7"
+    },
+    {
+      "bytes": 5398,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/stop_owned_runtime.py",
+      "sha256": "9e52e1ff585ce1bc191e594b4c45a03fcb9c637e46cbb2bc6eb728d80f858db6"
+    },
+    {
+      "bytes": 856,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/verify_local_release.mjs",
+      "sha256": "9eaf5645d2c065bc3f5d362b2a6ffa616c4e76dca14b884e028451b6a1987491"
+    },
+    {
+      "bytes": 2982,
+      "kind": "bundled-chloq-payload",
+      "name": "payload/scripts/verify_models.mjs",
+      "sha256": "fb8ce639e82e112a70dd970206528ea75e8e3d85210636bf6ca27e9398d0bb1c"
+    },
+    {
+      "bytes": 9530,
+      "kind": "bundled-chloq-packaging-code",
+      "name": "windows-app-readiness",
+      "sha256": "cbe262c6654cc5a52fdc672a479babe36c129f237769a30155bf192217fc28ec"
+    }
+  ],
+  "injectedAssets": 115,
+  "recipeCommit": "fb1e703a94d395c795f0a4e17d58406c21d4feb6",
+  "releaseCleared": false,
+  "schemaVersion": 1,
+  "sourceRevision": "15a541fef11bd52953f9a10e61a21910b41b2db6"
+}
