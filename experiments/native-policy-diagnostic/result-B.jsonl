@@ -1,0 +1,6 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"isolated_standalone_native_diagnostic","thermalValidation":false,"appAcceptance":false,"startupMs":4716,"context":4096,"fixtureSha256":"9b2e5692f298591e00c1d184ccadf05a525017dbde02e49d64a42b63218bbc43","intendedPairs":2,"outputFormat":"direct_vs_compile_and_execute","cache":"q4_0"}
+{"id":"negative-limit","direct":{"value":{"status":"ok","ids":["C2","C4"]},"format":"json","ms":11699,"finish":"stop","generatedTokens":26,"promptTokens":169,"exact":true},"compiled":{"value":null,"format":"json","ms":11227,"finish":"stop","generatedTokens":23,"promptTokens":177,"proposal":["ok",">","-",">","-","-"],"proposalAccepted":false,"exact":false}}
+{"id":"policy-conflict","compiled":{"error":"TimeoutError"},"direct":{"value":{"status":"conflict","ids":[]},"format":"json","ms":10882,"finish":"stop","generatedTokens":21,"promptTokens":172,"exact":true}}
+{"intendedPairs":2,"pairedCount":2,"sampledPeakRssKiB":3369388,"directExact":2,"compiledExact":0}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}

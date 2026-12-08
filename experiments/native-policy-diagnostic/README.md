@@ -11,3 +11,9 @@ node --test experiments/native-policy-diagnostic/compile.test.mjs
 bash experiments/native-policy-diagnostic/run.sh /absolute/llama-b11200-bin-ubuntu-x64.tar.gz /absolute/smollm3-q4.gguf A
 bash experiments/native-policy-diagnostic/run.sh /absolute/llama-b11200-bin-ubuntu-x64.tar.gz /absolute/smollm3-q4.gguf B
 ```
+
+## Observed outcome
+
+The direct arm was exact on **3/4** and the model-proposal-plus-code arm on **1/4** in the original 16-second-per-request diagnostic. Both passed the simple strict interval. Both timed out on the revision case. Direct was exact on signed bounds and on the conflict; the compiled arm proposed malformed operators and values for the negative case (rejected by code) and timed out on the conflict. Both isolated owned groups exited normally and were confirmed absent. `result-A.jsonl` and `result-B.jsonl` retain synthetic responses, statuses and timings; only the private asset paths from the digest output are omitted.
+
+**Do not integrate this draft compiler.** The exact evaluator worked, but moving comparisons into code did not make the model reliably identify the rule. Do not silently repair rejected proposals, promote a model's valid-looking rule to approval, or infer that arbitrary prose is now supported. Explicitly authored typed inputs and the existing native prose acceptance criteria remain separate.

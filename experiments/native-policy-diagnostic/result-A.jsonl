@@ -1,0 +1,6 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"isolated_standalone_native_diagnostic","thermalValidation":false,"appAcceptance":false,"startupMs":4907,"context":4096,"fixtureSha256":"e3d06389a4e62d6318fb1f734bff0d1c15f202d3cba9605e325ff59758187a31","intendedPairs":2,"outputFormat":"direct_vs_compile_and_execute","cache":"q4_0"}
+{"id":"sample-strict","direct":{"value":{"status":"ok","ids":["P2"]},"format":"json","ms":12773,"finish":"stop","generatedTokens":22,"promptTokens":153,"exact":true},"compiled":{"value":{"status":"ok","ids":["P2"]},"format":"json","ms":13121,"finish":"stop","generatedTokens":23,"promptTokens":172,"proposal":["ok",">","17","<","23","-"],"proposalAccepted":true,"exact":true}}
+{"id":"inventory-revision","compiled":{"error":"TimeoutError"},"direct":{"error":"TimeoutError"}}
+{"intendedPairs":2,"pairedCount":2,"sampledPeakRssKiB":3366668,"directExact":1,"compiledExact":1}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}
