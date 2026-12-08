@@ -1,0 +1,5 @@
+{"indexedRecords":1024,"selectedId":"row-1010","selectedRevision":2,"sourceSha256":"b8cd79d3b5eeac6010521c1375d87d6231e30b7bef260e11e25f40700aff8f16","approvedSpanBytes":41,"approvedSpanStart":0,"approvedSpanSha256":"acaf93e7c38cd6635227003be66fa2ed05430eef478e63998d00903dcfe77ad9","selectionMs":66}
+{"status":"runtime_ready","cacheType":"q4_0","contextSize":4096,"elapsedMs":3642,"actualContext":4096}
+{"status":"tokenized","cacheType":"q4_0","contextSize":4096,"elapsedMs":3653,"inputTokens":107,"maxOutputTokens":16}
+{"status":"completed","cacheType":"q4_0","contextSize":4096,"elapsedMs":9515,"format":"json","syntheticOutput":"{\"cabinet\": \"Vela\"}","inputTokens":107,"promptMs":3477.959,"promptPerSecond":30.765170032194174,"exact":true,"finishReason":"stop"}
+{"cacheType":"q4_0","contextSize":4096,"ownedChildExit":{"code":0,"signal":null},"sampledPeakRssKiB":3339152,"scope":"standalone_synthetic_diagnostic"}

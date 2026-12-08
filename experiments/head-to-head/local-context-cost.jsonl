@@ -1,0 +1,12 @@
+{"status":"runtime_ready","cacheType":"q4_0","contextSize":4096,"filler":512,"elapsedMs":5109,"actualContext":4096}
+{"status":"tokenized","cacheType":"q4_0","contextSize":4096,"filler":512,"elapsedMs":5122,"inputTokens":605,"maxOutputTokens":16}
+{"status":"completed","cacheType":"q4_0","contextSize":4096,"filler":512,"elapsedMs":27677,"inputTokens":605,"promptMs":22114.486,"promptPerSecond":27.35763336303634,"exact":true,"finishReason":"stop"}
+{"cacheType":"q4_0","contextSize":4096,"filler":512,"ownedChildExit":{"code":0,"signal":null},"sampledPeakRssKiB":3339256,"scope":"standalone_synthetic_diagnostic"}
+{"status":"runtime_ready","cacheType":"q4_0","contextSize":52224,"filler":512,"elapsedMs":6568,"actualContext":52224}
+{"status":"tokenized","cacheType":"q4_0","contextSize":52224,"filler":512,"elapsedMs":6577,"inputTokens":605,"maxOutputTokens":16}
+{"status":"completed","cacheType":"q4_0","contextSize":52224,"filler":512,"elapsedMs":28514,"inputTokens":605,"promptMs":21504.212,"promptPerSecond":28.13402323228584,"exact":true,"finishReason":"stop"}
+{"cacheType":"q4_0","contextSize":52224,"filler":512,"ownedChildExit":{"code":0,"signal":null},"sampledPeakRssKiB":4315852,"scope":"standalone_synthetic_diagnostic"}
+{"status":"runtime_ready","cacheType":"q4_0","contextSize":52224,"filler":2048,"elapsedMs":3572,"actualContext":52224}
+{"status":"tokenized","cacheType":"q4_0","contextSize":52224,"filler":2048,"elapsedMs":3589,"inputTokens":2141,"maxOutputTokens":16}
+{"status":"refused_or_failed","cacheType":"q4_0","contextSize":52224,"filler":2048,"elapsedMs":42633,"reason":"fetch failed"}
+{"cacheType":"q4_0","contextSize":52224,"filler":2048,"ownedChildExit":{"code":null,"signal":"SIGKILL"},"sampledPeakRssKiB":4315096,"scope":"standalone_synthetic_diagnostic"}
