@@ -54,6 +54,29 @@ Before shipping:
   a required UI module made the smoke fail. These new checks have not yet run
   on Windows.
 
+## Private experiments and what to do next
+
+These commits are evidence, not release qualifications. Do not merge the
+experiments just because tests are green.
+
+- Saved notes: the [typed HTTP experiment](https://github.com/NocturneObscura/Chloq-Current/commit/e17377bd55fb255b7348d34dca88ac9abbf8ba53)
+  returned the exact strict-bound result from the real local disk store.
+  Fourteen focused checks and the complete Linux suite passed. It needs an
+  explicit approved structured pair; it does not answer arbitrary prose.
+  The [separate model diagnostic](https://github.com/NocturneObscura/Chloq-Current/commit/4375a20f85f4727813872eb684b42cb0acc2035d)
+  guessed on both clarification cases even when note text was omitted.
+  Do not use model-drafted focus rules as authority.
+- Windows: the [cross-build receipt](https://github.com/NocturneObscura/Chloq-Current/commit/e0f2fef2972a55fe2ea8688aebeb9993fc1d38be)
+  proves reproducible x86-64 PE linking for the inert fixture, not model
+  process ownership or installation. Reuse the native workflow result when
+  it appears, then test controller death, cancellation and suspend on Windows.
+- Cold routing: the [planning-slice experiment](https://github.com/NocturneObscura/Chloq-Current/blob/5ee0ea724715791a9b4a71b991a4c5a1f89a41fb/experiments/offline-intact-definition/PLANNING_SLICE.md)
+  now distinguishes slice timeout from baseline. Eleven comparator checks
+  and two real HTTP app checks passed with the planner stubbed. The app
+  refused without publishing a plan or sending anything outbound. Next
+  measure the same model and questions through the actual native app on
+  a host that meets unchanged hardware and process-ownership requirements.
+
 ## Public history review: preliminary only
 
 At `266be80`, the private repository had three branch heads and no tags. The
