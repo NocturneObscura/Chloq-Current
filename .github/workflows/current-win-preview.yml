@@ -1,7 +1,7 @@
 name: Current private Windows software preview
 on:
   push:
-    branches: [experiment/current-win-preview-dec8]
+    branches: [experiment/latest-win-preview-dec8]
     paths: [.github/workflows/current-win-preview.yml]
 permissions:
   contents: read
@@ -9,10 +9,10 @@ concurrency:
   group: windows-software-preview-${{ github.ref }}
   cancel-in-progress: false
 env:
-  PINNED_SOURCE: 218a104113d4078a95f716d14a9836e7ca0785b2
+  PINNED_SOURCE: 4030320559adae2728aa9876a4f15b973ded06d4
 jobs:
   build:
-    if: github.ref == 'refs/heads/experiment/current-win-preview-dec8' && github.event.before == '218a104113d4078a95f716d14a9836e7ca0785b2'
+    if: github.ref == 'refs/heads/experiment/latest-win-preview-dec8' && github.event.before == '4030320559adae2728aa9876a4f15b973ded06d4'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
