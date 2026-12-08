@@ -1,0 +1,12 @@
+{
+  "scope": "llama-fit-params model/context/compute estimates, not process RSS or qualification",
+  "modelSha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+  "build": "b11200",
+  "layout": {"cpuOnly": true, "batch": 128, "ubatch": 64, "flashAttention": true},
+  "requested52048": {"f16ContextMiB": 3672, "q8_0ContextMiB": 1950, "q4_0ContextMiB": 1032},
+  "requested65536": {"f16ContextMiB": 4608, "q8_0ContextMiB": 2448},
+  "firstAdaptiveIteration": {
+    "q8_0": {"ownedExitCode": 1, "result": "CPU KV buffer allocation refused under diagnostic address-space limit", "requestedBytes": 2045509632},
+    "q4_0": {"ownedExitCode": 0, "configRequested": 52048, "runtimeReported": 52224, "result": "guard stopped before prompt because runtime rounded to the next 256-token boundary"}
+  }
+}

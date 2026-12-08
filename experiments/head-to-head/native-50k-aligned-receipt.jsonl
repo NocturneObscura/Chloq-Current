@@ -1,0 +1,4 @@
+{"status":"runtime_ready","cacheType":"q4_0","elapsedMs":6571,"actualContext":52224}
+{"status":"tokenized","cacheType":"q4_0","elapsedMs":6715,"inputTokens":50243,"maxOutputTokens":16}
+{"status":"refused_or_failed","cacheType":"q4_0","elapsedMs":44857,"reason":"fetch failed"}
+{"cacheType":"q4_0","ownedChildExit":{"code":null,"signal":"SIGKILL"},"sampledPeakRssKiB":4336440,"scope":"standalone_synthetic_diagnostic"}
