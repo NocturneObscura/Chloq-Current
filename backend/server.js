@@ -37,6 +37,7 @@ import {cloudTextCompletion} from './cloudCompletion.js';
 import {localFallbackEligibility} from './fallbackPolicy.js';
 import {InteractionBudgets} from './interactionBudget.js';
 import {createProjectMemoryCommands} from './projectMemoryCommands.js';
+import {runSelectedMassFilter} from './typedMassExperiment.js';
 import {MemoryCommandError} from './projectMemoryPrivacy.js';
 import {MemoryStoreError,createProjectMemoryStore} from './projectMemoryStore.js';
 import {createProjectMemorySnapshots,validateProjectMemorySelection} from './projectMemorySnapshots.js';
@@ -57,6 +58,40 @@ let memoryStore;
 const getMemoryStore=()=>memoryStore??=createProjectMemoryStore({onMutation:event=>memorySnapshots.invalidateProject(event.projectId)});
 const memorySnapshots=createProjectMemorySnapshots({getStore:getMemoryStore});
 const executeMemoryCommand=createProjectMemoryCommands({getStore:getMemoryStore});
+const typedMassExperimentEnabled=process.env.CHLOQ_EXPERIMENT_TYPED_MASS_FILTER==='1';
+async function executeTypedMassExperiment(payload,signal,publish) {
+  const invalid=()=>new MemoryCommandError('MEMORY_REQUEST_INVALID');
+  if(!payload||typeof payload!=='object'||Array.isArray(payload))throw invalid();
+  try{if(resolvePrivacy(payload))throw new MemoryCommandError('MEMORY_PRIVATE_FORBIDDEN');}
+  catch(error){if(error instanceof MemoryCommandError)throw error;throw invalid();}
+  const required=['projectMemory','rowNoteId','ruleNoteId','outboundPermissions'];
+  const allowed=[...required,'privateMode','privacyToken'];
+  if(!required.every(key=>Object.hasOwn(payload,key))||Object.keys(payload).some(key=>!allowed.includes(key)))throw invalid();
+  const permission=payload.outboundPermissions;
+  if(!permission||typeof permission!=='object'||Array.isArray(permission)||Object.keys(permission).length!==2
+    ||permission.web!==false||permission.cloud!==false)throw new ProjectMemoryError('MEMORY_OUTBOUND_FORBIDDEN');
+  const selection=validateProjectMemorySelection(payload.projectMemory);
+  const {rowNoteId,ruleNoteId}=payload;
+  if(selection.noteIds.length!==2||rowNoteId===ruleNoteId||
+    ![rowNoteId,ruleNoteId].every(id=>selection.noteIds.includes(id)))throw invalid();
+  assertRequestBudget(signal);
+  const authority=interactions.create(requestBudgetClock(signal),{privateMode:false,outboundPermissions:permission});
+  const cancel=()=>authority.cancel();
+  signal.addEventListener('abort',cancel,{once:true});
+  try {
+    assertRequestBudget(signal);
+    await memorySnapshots.createForInteraction({selection,authority});
+    const result=runSelectedMassFilter({snapshots:memorySnapshots,authority,rowNoteId,ruleNoteId});
+    if(result.status!=='answered')return publish({ok:false,error:result.code});
+    assertRequestBudget(signal);
+    publish({ok:true,names:result.names,llm_inference:false,execution_kind:'deterministic_typed_mass_filter',
+      project_memory:memorySnapshots.describeForInteraction(authority)});
+  } finally {
+    signal.removeEventListener('abort',cancel);
+    authority.release(); // Unpublished atomic requests revoke their snapshot and queue lease release.
+  }
+}
+
 const runMemory=(context,work)=>context?withProjectMemoryContext(context,work):work();
 const memoryWorkerFields=['projectMemory','memoryPolicy','memoryText','memoryNotes'];
 function rejectMemoryOverrides(payload) {
@@ -154,8 +189,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if(memoryPath) {
-    const match=/^\/api\/project-memory\/(catalog|list|save|delete|disable)$/.exec(req.url);
-    if(!match) {res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'MEMORY_ROUTE_NOT_FOUND'}));return;}
+    const match=/^\/api\/project-memory\/(catalog|list|save|delete|disable|filter-mass)$/.exec(req.url);
+    if(!match||(match[1]==='filter-mass'&&!typedMassExperimentEnabled)) {res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'MEMORY_ROUTE_NOT_FOUND'}));return;}
     if(req.method!=='POST') {res.writeHead(405,{'Content-Type':'application/json',Allow:'POST'});res.end(JSON.stringify({ok:false,error:'MEMORY_METHOD_NOT_ALLOWED'}));return;}
     const cancellation=executionRequestCancellation(req,res,{timeoutMs:requestBudgetMs});const chunks=[];
     req.on('data',chunk=>{if(!res.headersSent&&receivedBytes<=8192)chunks.push(chunk);});
@@ -166,13 +201,16 @@ const server = http.createServer(async (req, res) => {
         let payload;
         try{payload=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}
         catch{throw new MemoryCommandError('MEMORY_REQUEST_INVALID');}
-        const result=await executeMemoryCommand(match[1],payload);
-        assertRequestBudget(cancellation);
-        if(res.writableEnded||res.destroyed)return;
-        res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(result));
+        const reply=result=>{
+          assertRequestBudget(cancellation);
+          if(res.writableEnded||res.destroyed)return;
+          res.writeHead(result.ok===false?400:200,{'Content-Type':'application/json'});res.end(JSON.stringify(result));
+        };
+        if(match[1]==='filter-mass')await executeTypedMassExperiment(payload,cancellation,reply);
+        else reply(await executeMemoryCommand(match[1],payload));
       } catch(error) {
         if(res.writableEnded||res.destroyed)return;
-        const known=error instanceof MemoryCommandError||error instanceof MemoryStoreError;
+        const known=error instanceof MemoryCommandError||error instanceof MemoryStoreError||isProjectMemoryError(error);
         const expired=!known&&error.status===504;
         res.writeHead(known?error.status:expired?504:503,{'Content-Type':'application/json'});
         res.end(JSON.stringify({ok:false,error:known?error.code:expired?'MEMORY_REQUEST_EXPIRED':'MEMORY_STORAGE_UNAVAILABLE'}));

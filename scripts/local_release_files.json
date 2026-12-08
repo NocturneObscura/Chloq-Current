@@ -81,6 +81,7 @@
     "backend/server.js",
     "backend/structuredToolPlanner.js",
     "backend/taskDecomposer.js",
+    "backend/typedMassExperiment.js",
     "backend/taskGraph.js",
     "backend/toolRegistry.js",
     "backend/traceRetention.js",

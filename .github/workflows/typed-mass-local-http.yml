@@ -1,0 +1,21 @@
+name: Typed mass gate in the browser app
+on:
+  push:
+    branches: [experiment/typed-mass-local-http-dec8]
+    paths: [.github/workflows/typed-mass-local-http.yml]
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test real loopback HTTP and a temporary disk note store
+        run: |
+          node --version
+          npm run docs:check
+          node --test tests/project-memory-http.test.mjs tests/typed-mass-snapshot.test.mjs
+          npm run check:web

@@ -1,6 +1,6 @@
 # CHLOQ architecture
 
-Reviewed: 2026-10-09. Scope: current repository implementation, not a deployment
+Reviewed: 2026-12-08. Scope: current repository implementation, not a deployment
 certificate. Infrastructure and intrinsic-reasoning acceptance remain incomplete.
 Read alongside [SECURITY.md](SECURITY.md) and [WORKFLOW.md](WORKFLOW.md).
 
@@ -790,6 +790,11 @@ evaluation support, not production quality certification.
 `backend/_test.js` and `frontend/_test.js` are test helpers, not app entrypoints.
 
 ## Acceptance and limitations
+
+The default-off [typed mass experiment](backend/typedMassExperiment.js) handles
+only two explicitly selected, current approved typed notes. The atomic
+loopback request uses the ordinary Project Memory recall lease, forbids cloud
+and web, and performs no inference. It is not an answer path for prose.
 
 See [docs/LAPTOP_CORE_ACCEPTANCE_PLAN.md](docs/LAPTOP_CORE_ACCEPTANCE_PLAN.md),
 [docs/RUNTIME_RECOVERY_2026_10_08.md](docs/RUNTIME_RECOVERY_2026_10_08.md) and

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import {isPrivateExecution} from './privacyBoundary.js';
-import {ProjectMemoryError,isProjectMemoryError,issueProjectMemoryContext,revokeProjectMemoryContext,formatProjectMemoryReference,projectMemoryExecutionNote} from './projectMemoryContext.js';
+import {ProjectMemoryError,isProjectMemoryError,withProjectMemoryContext,issueProjectMemoryContext,revokeProjectMemoryContext,formatProjectMemoryReference,projectMemoryExecutionNote} from './projectMemoryContext.js';
 
 const fail=code=>{throw new ProjectMemoryError(code);};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -143,6 +143,21 @@ export function createProjectMemorySnapshots({getStore,maxSnapshots=64,maxSnapsh
       } finally {pending.delete(authority.identity);done();}
     },
     resolveForInteraction(authority,echoedReference) {return resolved(authority,echoedReference)?.context??null;},
+    // Experimental trusted in-process consumer only. The existing recall lease,
+    // private guard and interaction identity remain the authorities.
+    withSelectedNoteData(authority,work) {
+      const entry=resolved(authority);
+      if(!entry||typeof work!=='function')fail('MEMORY_SNAPSHOT_INVALID');
+      return withProjectMemoryContext(entry.context,()=>{
+        const result=work(entry.envelope.notes);
+        if(result&&typeof result.then==='function'){
+          Promise.resolve(result).catch(()=>{});
+          fail('MEMORY_SNAPSHOT_INVALID');
+        }
+        assertEntry(entry);
+        return result;
+      });
+    },
     describeForInteraction(authority) {const entry=resolved(authority);return entry?descriptor(entry):null;},
     invalidateProject(projectId) {
       if(!slug(projectId))fail('MEMORY_SELECTION_INVALID');

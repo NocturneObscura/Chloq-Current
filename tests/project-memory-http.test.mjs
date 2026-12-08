@@ -9,9 +9,9 @@ import http from 'node:http';
 const projectId='harbor-demo';
 const note=text=>({text,approved:true,source:{label:'Fictional public brief',reference:'fixture:harbor',excerpt:text}});
 const base={projectId,enabled:true,privateMode:false};
-async function app(temporary) {
+async function app(temporary,{typed=false}={}) {
   const child=spawn(process.execPath,['backend/server.js'],{env:{...process.env,CHLOQ_HOST:'127.0.0.1',CHLOQ_PORT:'0',
-    CHLOQ_ARCHITECTURE_V2:'0',CHLOQ_KEYSTORE_DIR:path.join(temporary,'keys'),CHLOQ_PROJECT_MEMORY_DIR:path.join(temporary,'records')},stdio:['ignore','pipe','pipe']});
+    CHLOQ_ARCHITECTURE_V2:'0',CHLOQ_EXPERIMENT_TYPED_MASS_FILTER:typed?'1':'0',CHLOQ_KEYSTORE_DIR:path.join(temporary,'keys'),CHLOQ_PROJECT_MEMORY_DIR:path.join(temporary,'records')},stdio:['ignore','pipe','pipe']});
   const endpoint=await new Promise((resolve,reject)=>{
     let output='';const timer=setTimeout(()=>reject(Error('MEMORY_APP_STARTUP_TIMEOUT')),10000);
     child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/localhost:(\d+)/);if(match){clearTimeout(timer);resolve('http://127.0.0.1:'+match[1]);}});
@@ -109,4 +109,57 @@ test('chunk-split UTF8 survives exactly and invalid UTF8 refuses before storage'
   bad[bad.indexOf(Buffer.from('Public invalid byte.'))]=0xff;
   const refused=await fetch(server.endpoint+'/api/project-memory/save',{method:'POST',headers:{'Content-Type':'application/json'},body:bad});
   assert.equal(refused.status,400);assert.equal(fs.existsSync(path.join(dir,'records','project-invalid-utf8.json')),false);
+});
+
+test('opt-in mass-filter route denies private and ambiguous requests before storage',async t=>{
+  const dir=temporary(t),server=await app(dir,{typed:true});t.after(()=>server.stop());
+  const blank=await post(server.endpoint,'filter-mass',{});
+  assert.equal(blank.status,400);assert.equal(blank.body.error,'MEMORY_REQUEST_INVALID');
+  const privateResponse=await post(server.endpoint,'filter-mass',{privateMode:true});
+  assert.equal(privateResponse.status,403);assert.equal(privateResponse.body.error,'MEMORY_PRIVATE_FORBIDDEN');
+  const provider=await post(server.endpoint,'filter-mass',{projectMemory:{},rowNoteId:'x',ruleNoteId:'y',
+    outboundPermissions:{web:false,cloud:true}});
+  assert.equal(provider.status,403);assert.equal(provider.body.error,'MEMORY_OUTBOUND_FORBIDDEN');
+  assert.equal(fs.existsSync(path.join(dir,'records')),false);
+});
+
+test('mass-filter route is off by default',async t=>{
+  const dir=temporary(t),server=await app(dir);t.after(()=>server.stop());
+  const result=await post(server.endpoint,'filter-mass',{});
+  assert.equal(result.status,404);assert.equal(result.body.error,'MEMORY_ROUTE_NOT_FOUND');
+});
+
+test('typed HTTP route applies both strict limits from the current stored approvals',async t=>{
+  const dir=temporary(t),server=await app(dir,{typed:true});t.after(()=>server.stop());
+  const stored=async (payload,expectedRevision,id)=>{
+    const result=await post(server.endpoint,'save',{...base,expectedRevision,note:{...note(JSON.stringify(payload)),...(id?{id}:{})}});
+    assert.equal(result.status,200,JSON.stringify(result.body));return result.body.project;
+  };
+  const oldRows={kind:'mass-rows-v1',rows:[{name:'Old crate',grams:10000}]};
+  const freshRows={kind:'mass-rows-v1',rows:[
+    {name:'Lark',grams:8000},{name:'Kestrel',grams:10000},{name:'Swift',grams:12000}]};
+  const rule={kind:'mass-rule-v1',lower:{grams:8000,inclusive:false},upper:{grams:12000,inclusive:false}};
+  const first=await stored(oldRows,null),rowNoteId=first.notes[0].id;
+  const second=await stored(rule,first.revision),ruleNoteId=second.notes.find(n=>n.id!==rowNoteId).id;
+  const current=await stored(freshRows,second.revision,rowNoteId);
+  const input={projectMemory:{enabled:true,projectId,revision:current.revision,noteIds:[rowNoteId,ruleNoteId]},
+    rowNoteId,ruleNoteId,outboundPermissions:{web:false,cloud:false}};
+  const result=await post(server.endpoint,'filter-mass',input);
+  assert.equal(result.status,200,JSON.stringify(result.body));
+  assert.deepEqual(result.body.names,['Kestrel']);
+  assert.equal(result.body.llm_inference,false);
+  assert.equal(result.body.project_memory.revision,current.revision);
+  assert.equal(result.headers.get('cache-control'),'no-store');
+  assert.equal(JSON.stringify(result.body).includes('Swift'),false);
+  const stale=await post(server.endpoint,'filter-mass',{...input,projectMemory:{...input.projectMemory,revision:second.revision}});
+  assert.equal(stale.status,409,JSON.stringify(stale.body));assert.equal(stale.body.error,'MEMORY_SNAPSHOT_STALE');
+  assert.equal(stale.body.names,undefined);
+  const deadline=Date.now()+3000;
+  while(fs.existsSync(path.join(dir,'records','.recall-owner'))){
+    assert.ok(Date.now()<deadline,'recall lease survived response');await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  const inclusive=await stored({kind:'mass-rule-v1',lower:{grams:8000,inclusive:false},upper:{grams:12000,inclusive:true}},current.revision,ruleNoteId);
+  const inclusiveResult=await post(server.endpoint,'filter-mass',{...input,projectMemory:{...input.projectMemory,revision:inclusive.revision}});
+  assert.equal(inclusiveResult.status,200,JSON.stringify(inclusiveResult.body));
+  assert.deepEqual(inclusiveResult.body.names,['Kestrel','Swift']);
 });
