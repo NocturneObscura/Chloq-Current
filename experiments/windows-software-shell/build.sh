@@ -35,6 +35,9 @@ payload="$work/payload-build/payload"
 cp -- "$recipe/bootstrap.cjs" "$recipe/windows-app-readiness.js" "$recipe/smoke.mjs" "$work/"
 CHLOQ_PHASE_ORIGINAL="$payload/backend/server.js" ./node-linux --test "$recipe/transform-shutdown.test.cjs"
 ./node-linux "$recipe/transform-shutdown.cjs" "$payload/backend/server.js" instrumented-server.js 9e042c7d0738fd6a9fe3b3e1b2d699fc092ee5c609c9d5896712c77b4749cfa9
+CHLOQ_PHASE_ORIGINAL="$payload/backend/server.js" ./node-linux --test "$recipe/transform-shutdown.test.cjs"
+CHLOQ_WMI_ORIGINAL="$payload/backend/hardwareVector.js" ./node-linux --experimental-vm-modules --test "$recipe/transform-shell-wmi.test.cjs"
+./node-linux "$recipe/transform-shell-wmi.cjs" "$payload/backend/hardwareVector.js" hardwareVector.software.js
 ./node-linux smoke.mjs "$payload"
 ./node-linux "$recipe/prepare.mjs" "$payload" one two
 ./node-linux --experimental-sea-config one.json

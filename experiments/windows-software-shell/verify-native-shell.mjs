@@ -96,6 +96,11 @@ try {
   const grantedCloud=await request('/api/orchestrate',{prompt:'Test disabled cloud',executionMode:'cloud',outboundPermissions:{cloud:true,web:true}});
   assert.equal(grantedCloud.status,503);
   assert.equal((await grantedCloud.json()).error,'OUTBOUND_CONFIG_DENIED');
+  const hardware = await request('/api/metrics');
+  assert.equal(hardware.status,200);
+  const metrics = await hardware.json();
+  for(const field of ['cpu_temp_celsius','battery_percent','is_plugged_in']) assert.equal(metrics[field],null);
+  for(const type of ['cpu_temperature','battery','power']) assert.equal(metrics.metric_sources[type].status,'unavailable');
   const local=await request('/api/execute-task',{taskId:1,description:'hello',hub:'local',selected_model:'local:greeting-rule',outboundPermissions:{cloud:false,web:false}});
   assert.equal(local.status,200); assert.equal((await local.json()).llm_inference,false);
 
@@ -112,7 +117,7 @@ try {
   await assert.rejects(request('/'));
   console.log(JSON.stringify({scope:'software-shell-only',platform:'win32',appStartedFromExe:true,
     loopbackUi:true,exactLoopbackSocket:true,privateCloudDenied:true,explicitCloudDenied:true,deterministicLocalText:true,
-    childPathOmitted:true,gracefulStopAndStageCleanup:true,shutdownPhaseTelemetry:true,nativeInference:'not_tested',release:'blocked'}));
+    childPathOmitted:true,gracefulStopAndStageCleanup:true,shutdownPhaseTelemetry:true,optionalWmiDisabled:true,nativeInference:'not_tested',release:'blocked'}));
 } finally {
   if(fixture.child.exitCode===null && fixture.child.signalCode===null)fixture.child.kill();
 }

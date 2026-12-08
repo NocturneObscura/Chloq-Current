@@ -13,7 +13,8 @@ assert.equal(mf.files.length,112);
 assert.equal(sha(fs.readFileSync('windows-app-readiness.js')),'cbe262c6654cc5a52fdc672a479babe36c129f237769a30155bf192217fc28ec');
 assert.equal(sha(fs.readFileSync('node-license.txt')),'ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9');
 assert.equal(sha(fs.readFileSync('instrumented-server.js')),'e7f7065a0843c157983ded078db3935e4e88f8f71fab15a7326468335ed0ba90');
-const assets={'shutdown-phase-probe':'instrumented-server.js','node-notices':'node-license.txt','windows-app-readiness':'windows-app-readiness.js','payload/release-manifest.json':path.join(payload,'release-manifest.json')};
+assert.equal(sha(fs.readFileSync('hardwareVector.software.js')),'ea9616a3b26791dc9ed407f98c9006838e4b866897d8f4a511c2c0eae2c31e20');
+const assets={'software-hardware-readings':'hardwareVector.software.js','shutdown-phase-probe':'instrumented-server.js','node-notices':'node-license.txt','windows-app-readiness':'windows-app-readiness.js','payload/release-manifest.json':path.join(payload,'release-manifest.json')};
 for(const f of mf.files){
  const src=path.join(payload,f.path),bytes=fs.readFileSync(src);
  assert.equal(bytes.length,f.bytes);assert.equal(sha(bytes),f.sha256);
