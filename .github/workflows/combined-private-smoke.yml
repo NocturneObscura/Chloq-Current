@@ -1,0 +1,55 @@
+name: CHLOQ combined candidate clean install and browser
+on:
+  push:
+    branches: [experiment/combined-private-candidate-dec8]
+    paths: [.github/workflows/combined-private-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e7c1f5032ec0b327ee01a92699a85439585c0a81
+          persist-credentials: false
+      - name: Build, unpack, verify and install the exact private software
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-install.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(git rev-parse HEAD)" = "e7c1f5032ec0b327ee01a92699a85439585c0a81"
+          node scripts/build_local_release.mjs --out "$work/build" | tee "$work/build.json"
+          manifest="$(node -p 'require(process.argv[1]).manifestSha256' "$work/build.json")"
+          mkdir "$work/unpacked"
+          tar -xzf "$work/build/chloq-local-preview.tar.gz" -C "$work/unpacked"
+          node scripts/verify_local_release.mjs --directory "$work/unpacked" --expected-manifest-sha256 "$manifest"
+          node scripts/install_local_release.mjs --directory "$work/unpacked" --expected-manifest-sha256 "$manifest" --destination "$work/installed"
+          node scripts/verify_local_release.mjs --directory "$work/installed" --expected-manifest-sha256 "$manifest"
+          printf '\nchanged\n' >> "$work/unpacked/README.md"
+          if node scripts/verify_local_release.mjs --directory "$work/unpacked" --expected-manifest-sha256 "$manifest" >"$work/tamper.log" 2>&1; then
+            echo "Changed package was accepted"; exit 1
+          fi
+          grep -Eq '^PACKAGE_(HASH_MISMATCH|INVALID)$' "$work/tamper.log"
+          echo "Altered payload correctly refused"
+  chrome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e7c1f5032ec0b327ee01a92699a85439585c0a81
+          persist-credentials: false
+      - name: Exercise real Chrome against the exact combined source
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-browser.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(git rev-parse HEAD)" = "e7c1f5032ec0b327ee01a92699a85439585c0a81"
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/pip" install --disable-pip-version-check 'playwright==1.62.0'
+          export CHLOQ_CHROME="$(command -v google-chrome)"
+          "$work/venv/bin/python" experiments/alpha-defensive-fixes/browser_draft.py
