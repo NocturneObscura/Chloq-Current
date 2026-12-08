@@ -1,0 +1,36 @@
+name: Windows app-facing lease contract
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/windows-app-lease-bridge]
+    paths:
+      - '.github/workflows/windows-app-lease-bridge.yml'
+      - 'experiments/windows-job/job-launch-grant-fixture.cpp'
+      - 'experiments/windows-job/windows-lease.mjs'
+      - 'experiments/windows-job/windows-lease.test.mjs'
+      - 'experiments/windows-job/native-lease-bridge.mjs'
+permissions:
+  contents: read
+jobs:
+  identity:
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile the fixed inert fixtures
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-job\job-launch-grant-fixture.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-launch-grant.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-launch-grant.obj" /link bcrypt.lib || exit /b 1
+      - name: Verify that only a matching grant resumes the exact suspended worker
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'chloq-inert-launch-grant.exe'
+          node --test experiments/windows-job/windows-lease.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node experiments/windows-job/native-lease-bridge.mjs $p
+          exit $LASTEXITCODE
