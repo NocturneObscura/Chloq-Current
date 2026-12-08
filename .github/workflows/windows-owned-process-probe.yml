@@ -1,43 +1,13 @@
-name: Windows SEA software-shell experiment
+name: Windows 11 on Arm software shell
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      exe_sha256: ${{ steps.build.outputs.exe_sha256 }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 15a541fef11bd52953f9a10e61a21910b41b2db6
-          path: source-pinned
-          persist-credentials: false
-      - id: build
-        shell: bash
-        run: |
-          work=$(mktemp -d)
-          out="$RUNNER_TEMP/chloq-packaging-artifact"
-          bash experiments/windows-software-shell/build.sh "$GITHUB_WORKSPACE/source-pinned" "$work" "$out"
-          read -r exe_sha _ < <(sha256sum "$out/chloq-private-shell-win-x64-unsigned.exe")
-          [[ "$exe_sha" == 7119a876c0ac1a4eb121b9aaa7238c690a911c494f241973c560f44fca231e70 ]]
-          printf 'exe_sha256=%s\n' "$exe_sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: chloq-software-shell-experiment-windows-x64
-          path: ${{ runner.temp }}/chloq-packaging-artifact/chloq-private-shell-win-x64-unsigned.exe
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-  native:
-    runs-on: windows-2025
-    needs: build
-    timeout-minutes: 7
+  software_shell:
+    runs-on: windows-11-arm
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -45,17 +15,12 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: chloq-software-shell-experiment-windows-x64
-          path: ${{ runner.temp }}/chloq-packaging-artifact
-      - shell: pwsh
-        env:
-          EXPECTED_EXE_SHA256: ${{ needs.build.outputs.exe_sha256 }}
+          run-id: 47993508441
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/chloq-software-shell-arm-test
+      - name: Verify the exact x64 EXE with stock Windows PowerShell on Windows 11 on Arm
+        shell: powershell
         run: |
-          $downloaded = Join-Path $env:RUNNER_TEMP 'chloq-packaging-artifact/chloq-private-shell-win-x64-unsigned.exe'
-          $expected = '7119a876c0ac1a4eb121b9aaa7238c690a911c494f241973c560f44fca231e70'
-          if ($env:EXPECTED_EXE_SHA256 -cne $expected -or (Get-FileHash -LiteralPath $downloaded -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected) { throw 'Unexpected software-shell EXE' }
-          $fixed = Join-Path $env:RUNNER_TEMP 'chloq-private-shell-win-x64-unsigned.exe'
-          if (Test-Path -LiteralPath $fixed) { throw 'Fresh test location required' }
-          Move-Item -LiteralPath $downloaded -Destination $fixed
-          $env:CHLOQ_TEST_PWSH = (Get-Command pwsh).Source
-          node experiments/windows-software-shell/verify-native-shell.mjs $expected
-          exit $LASTEXITCODE
+          if ($PSVersionTable.PSEdition -cne 'Desktop') { throw 'Requires stock Windows PowerShell' }
+          $exe = Join-Path $env:RUNNER_TEMP 'chloq-software-shell-arm-test/chloq-private-shell-win-x64-unsigned.exe'
+          & .\experiments\windows-software-shell\Verify-ChloqSoftwareShell.ps1 -Exe $exe
