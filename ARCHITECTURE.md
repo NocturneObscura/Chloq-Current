@@ -458,6 +458,10 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 ## HTTP and frontend contracts
 
+Image attachment and Send use labeled native buttons, including keyboard
+activation, without an icon asset dependency. The Image button opens the
+existing file input without submitting the draft.
+
 The first approved local-only note selection preserves unsent text, not images
 or previous conversation context. Switching or clearing existing notes,
 changing privacy, and nested resets do not carry that draft into a new scope.

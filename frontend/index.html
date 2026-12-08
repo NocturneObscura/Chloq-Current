@@ -15,17 +15,7 @@
     <main class="chat-column">
       <header class="chat-header">
         <div class="header-logo">
-          <!-- CHLOQ routing mark -->
-          <svg class="logo-svg" viewBox="0 0 24 24" fill="url(#gemini-gradient)">
-            <defs>
-              <linearGradient id="gemini-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#4285f4" />
-                <stop offset="50%" stop-color="#9b51e0" />
-                <stop offset="100%" stop-color="#ea4335" />
-              </linearGradient>
-            </defs>
-            <path d="M12 2a1 1 0 0 1 .894.553l2.3 4.6 4.6 2.3a1 1 0 0 1 0 1.788l-4.6 2.3-2.3 4.6a1 1 0 0 1-1.788 0l-2.3-4.6-4.6-2.3a1 1 0 0 1 0-1.788l4.6-2.3 2.3-4.6A1 1 0 0 1 12 2z" />
-          </svg>
+          <span class="chloq-wordmark" aria-hidden="true">C</span>
           <div class="logo-text">
             <h1>CHLOQ</h1>
             <span class="sub-logo">Local-first AI orchestration</span>
@@ -120,9 +110,7 @@
       <section class="message-area" id="chat-log" role="region" aria-label="Conversation history">
         <div class="assistant-welcome">
           <div class="welcome-avatar-wrapper">
-            <svg class="welcome-sparkle" viewBox="0 0 24 24" fill="url(#gemini-gradient)">
-              <path d="M12 2a1 1 0 0 1 .894.553l2.3 4.6 4.6 2.3a1 1 0 0 1 0 1.788l-4.6 2.3-2.3 4.6a1 1 0 0 1-1.788 0l-2.3-4.6-4.6-2.3a1 1 0 0 1 0-1.788l4.6-2.3 2.3-4.6A1 1 0 0 1 12 2z" />
-            </svg>
+            <span class="chloq-wordmark welcome-mark" aria-hidden="true">C</span>
           </div>
           <h2>Compute, with evidence.</h2>
           <p>CHLOQ decomposes each request, checks live device capacity, and assigns work locally or to the cloud. Every system reading at right includes its provenance.</p>
@@ -145,20 +133,11 @@
           <label class="visually-hidden" for="prompt-input">Message to CHLOQ</label>
           <textarea id="prompt-input" placeholder="Give CHLOQ a task…" rows="1"></textarea>
           <div class="input-actions">
-            <label class="img-upload-btn" title="Upload image" for="image-upload-input">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                <polyline points="21 15 16 10 5 21"></polyline>
-              </svg>
-            </label>
+            <button type="button" class="img-upload-btn" id="image-upload-trigger" aria-label="Attach image">Image</button>
             <input type="file" id="image-upload-input" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" style="display:none;">
-            <button class="send-btn magnetic-btn" id="send-button" title="Send message">
+            <button class="send-btn magnetic-btn" id="send-button" type="button" aria-label="Send message">
               <div class="btn-glow"></div>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-              </svg>
+              <span>Send</span>
             </button>
           </div>
         </div>

@@ -297,6 +297,7 @@ const ramReserveSlider = document.getElementById('ram-reserve-slider');
 let ramReserveExplicit = false;
 const ramReserveVal = document.getElementById('ram-reserve-val');
 const imageUploadInput = document.getElementById('image-upload-input');
+document.getElementById('image-upload-trigger')?.addEventListener('click',()=>imageUploadInput?.click());
 
 // Helper function
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));

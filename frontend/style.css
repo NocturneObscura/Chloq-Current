@@ -57,7 +57,6 @@ body {
 .app-container { grid-template-columns: minmax(0, 1fr) 400px; }
 .chat-column { background: transparent; }
 .chat-header { height: 76px; background: rgba(11, 15, 18, .72); padding: 0 30px; }
-.logo-svg { filter: saturate(.55) hue-rotate(85deg); }
 .logo-text h1 { font-size: 18px; letter-spacing: .12em; }
 .sub-logo { margin-top: 2px; letter-spacing: .04em; }
 .assistant-welcome { max-width: 680px; text-align: left; }
@@ -169,11 +168,16 @@ body {
   gap: 12px;
 }
 
-.logo-svg {
+.chloq-wordmark {
+  display: grid;
+  place-items: center;
   width: 30px;
   height: 30px;
   flex-shrink: 0;
-  animation: pulse-slow 3s infinite ease-in-out;
+  border: 1px solid var(--accent-color);
+  border-radius: 8px;
+  color: var(--accent-color);
+  font: 650 17px/1 var(--font-header);
 }
 
 .logo-text h1 {
@@ -258,10 +262,11 @@ body {
   margin-bottom: 24px;
 }
 
-.welcome-sparkle {
-  width: 50px;
-  height: 50px;
-  animation: pulse-slow 3s infinite ease-in-out;
+.welcome-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 26px;
 }
 
 .assistant-welcome h2 {
@@ -270,9 +275,6 @@ body {
   font-weight: 500;
   margin-bottom: 12px;
   color: var(--text-primary);
-  background: linear-gradient(74deg, #4285f4, #9b51e0, #ea4335);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 .assistant-welcome p {
@@ -414,7 +416,9 @@ body {
   background-color: transparent;
   border: none;
   color: var(--text-primary);
-  width: 32px;
+  min-width: 48px;
+  padding-inline: 8px;
+  font-size: 12px;
   height: 32px;
   border-radius: 50%;
   display: flex;
@@ -424,18 +428,17 @@ body {
   transition: background 0.2s, transform 0.1s;
 }
 
-.send-btn svg {
-  width: 18px;
-  height: 18px;
-  color: var(--text-secondary);
-}
-
 .send-btn:hover {
   background-color: rgba(255, 255, 255, 0.05);
 }
 
-.send-btn:hover svg {
+.send-btn:hover {
   color: var(--accent-color);
+}
+
+.img-upload-btn:focus-visible, .send-btn:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
 }
 
 .send-btn:active {
@@ -1184,7 +1187,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
+  min-width: 48px;
+  padding-inline: 8px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
   height: 36px;
   border-radius: 50%;
   cursor: pointer;
@@ -1195,10 +1202,6 @@ body {
 .img-upload-btn:hover {
   background-color: var(--bg-card);
   color: var(--accent-color);
-}
-.img-upload-btn svg {
-  width: 18px;
-  height: 18px;
 }
 
 /* ─── Image Preview Strip ─── */
