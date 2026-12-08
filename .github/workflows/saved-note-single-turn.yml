@@ -1,0 +1,47 @@
+name: CHLOQ exact-once saved-note request regression
+on:
+  push:
+    branches: [experiment/saved-note-single-turn-dec8]
+    paths: [.github/workflows/saved-note-single-turn.yml]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e7c1f5032ec0b327ee01a92699a85439585c0a81
+          path: checked-baseline
+          persist-credentials: false
+      - name: Prove that the new regression fails on the original source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp tests/project-memory-execution-http.test.mjs checked-baseline/tests/
+          cd checked-baseline
+          set +e
+          node --test --test-name-pattern 'SOLE_MEMORY_EXACT_ONCE' tests/project-memory-execution-http.test.mjs >"$RUNNER_TEMP/saved-note-red.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/saved-note-red.log"
+          test "$status" -eq 1
+          grep -q 'DUPLICATE_WORKER_CURRENT_REQUEST' "$RUNNER_TEMP/saved-note-red.log"
+          grep -q '^# fail 1' "$RUNNER_TEMP/saved-note-red.log"
+      - name: Verify the repair using existing clean HTTP and note codecs
+        run: |
+          npm run docs:check
+          node --test tests/project-memory-execution-http.test.mjs
+          npm run check:web
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm test
