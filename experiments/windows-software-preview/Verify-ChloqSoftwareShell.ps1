@@ -111,7 +111,7 @@ function Start-Shell([string] $Arguments) {
 function Get-Text($Response) { [Text.Encoding]::UTF8.GetString($Response.Bytes) }
 function Get-Json($Response) { ConvertFrom-Json -InputObject (Get-Text $Response) }
 function Invoke-Loopback([int] $Port,[string] $Route,[string] $Json) {
-  if ($Port -lt 1 -or $Port -gt 65535 -or $Route -notin @('/','/app.js','/api/orchestrate','/api/execute-task','/api/metrics')) { throw 'Unexpected HTTP target' }
+  if ($Port -lt 1 -or $Port -gt 65535 -or $Route -notin @('/','/app.js','/api/orchestrate','/api/execute-task','/api/metrics','/api/models')) { throw 'Unexpected HTTP target' }
   $request=[Net.HttpWebRequest]::Create([Uri]("http://127.0.0.1:{0}{1}" -f $Port,$Route))
   $request.Proxy=$null
   $request.AllowAutoRedirect=$false

@@ -1,0 +1,42 @@
+name: Verify the existing path-minimized Windows EXE
+on:
+  push:
+    branches: [experiment/windows-software-preview-pathless]
+    paths: [.github/workflows/verify-existing-pathless-preview.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.event.before == 'e8c7c8a311a3e9b7cd22cfcc4bb0f46deaea91c5'
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: exact-source-private-software-exe
+          run-id: '48009729573'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/windows-software-preview
+      - name: Verify the same EXE, clean inventory, and two Stop cycles
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSEdition -cne 'Desktop') { throw 'Requires stock Windows PowerShell' }
+          $argsForCheck = @{
+            Exe=(Join-Path $env:RUNNER_TEMP 'windows-software-preview/chloq-private-shell-win-x64-unsigned.exe')
+            Manifest=(Join-Path $env:RUNNER_TEMP 'windows-software-preview/release-manifest.json')
+            ExpectedExeSha256='eb85f566f372fa402295d11be6fa70281d1d1358639a0a8afca908d118679ecf'
+            ExpectedManifestSha256='94ebdd8537f6231d30726710ae8cf9eb027f112f3cc2571ba12e4ebf423c32f5'
+            ExpectedFrontendSha256='2e654cd01921d449213fddc4ba6c90a00d827a1e15bb233345bbbec963a436cc'
+            ExpectedFrontendBytes=83740
+            ExpectedSourceRevision='7e536fa2b6bf894970c54fd6c6fc74f01eeff070'
+            HostedServerComparison=$true
+          }
+          for ($n=1; $n -le 2; $n++) {
+            Write-Output "Private software shell cycle $n"
+            & .\experiments\windows-software-preview\Verify-ChloqSoftwareShell.ps1 @argsForCheck
+          }
