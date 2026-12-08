@@ -46,6 +46,13 @@ require(mf["sourceRevision"]=="15a541fef11bd52953f9a10e61a21910b41b2db6"
         and len(mf["files"])==112 and mf["totalBytes"]==750642,"payload metadata mismatch")
 extras={manifest_key:"source-manifest","node-notices":"bundled-upstream-notices",
         "windows-app-readiness":"bundled-chloq-packaging-code"}
+test_extras={
+    "shutdown-phase-probe": ("bundled-test-only-shutdown-instrumentation", "e7f7065a0843c157983ded078db3935e4e88f8f71fab15a7326468335ed0ba90"),
+    "software-hardware-readings": ("bundled-test-only-unavailable-WMI-adapter", "ea9616a3b26791dc9ed407f98c9006838e4b866897d8f4a511c2c0eae2c31e20"),
+}
+for name,(role,_) in test_extras.items():
+    if name in assets:
+        extras[name]=role
 expected=set(extras)
 facts=[]
 def add(name, role, b, recorded_hash=None):
@@ -68,7 +75,7 @@ for k,kind in extras.items():
     add(k,kind,asset(k),{
         "node-notices":"ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9",
         "windows-app-readiness":"cbe262c6654cc5a52fdc672a479babe36c129f237769a30155bf192217fc28ec",
-    }.get(k))
+    }.get(k, test_extras.get(k, (None,None))[1]))
 add("bootstrap.cjs","embedded-sea-entrypoint",read(cfg_path.parent / cfg["main"]))
 report=dict(schemaVersion=1, releaseCleared=False, artifactSha256=a.exe_sha, blobSha256=a.blob_sha,
             recipeCommit=a.recipe_commit, sourceRevision=mf["sourceRevision"],
