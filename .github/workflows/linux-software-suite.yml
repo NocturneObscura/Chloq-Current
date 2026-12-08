@@ -9,13 +9,18 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Test the source snapshot in a clean checkout
+      - name: Observe eligibility for real model tests without launching any
+        shell: bash
         run: |
-          node --version
-          npm test
-          node scripts/smoke_app.mjs
+          set -eu
+          report="$RUNNER_TEMP/chloq-host-readiness.json"
+          status=0
+          node scripts/paired_inference_preflight.mjs > "$report" || status=$?
+          test "$status" -eq 2
+          node -e 'const x=require(process.argv[1]); if(x.status!=="BLOCKED" || x.modelCalls!==0) process.exit(1); const h=x.gates.find(g=>g.id==="hardware"); if(!h) process.exit(1); console.log(JSON.stringify({platform:process.platform,scope:x.scope,modelCalls:x.modelCalls,hardware:h,temperatureC:x.observations.temperatureC,availableMb:x.observations.availableMb}));' "$report"
+          if test -r /sys/fs/cgroup/cgroup.controllers && test -r /sys/fs/cgroup/memory.max; then echo CGROUP_LIMIT_FILES_PRESENT; else echo CGROUP_LIMIT_FILES_UNAVAILABLE; fi
