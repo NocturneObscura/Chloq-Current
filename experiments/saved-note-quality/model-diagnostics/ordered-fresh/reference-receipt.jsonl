@@ -1,0 +1,12 @@
+{"id":"opal-exclusive","arm":"direct","answer":"Cedar, Pine","exact":false,"finish":"stop","promptTokens":198,"completionTokens":5,"ms":4349}
+{"id":"opal-exclusive","arm":"decisions","answer":"Cedar, Pine","exact":false,"finish":"stop","promptTokens":234,"completionTokens":12,"ms":2418}
+{"id":"pearl-half-open","arm":"decisions","answer":"Fern, Reed, Palm","exact":false,"finish":"stop","promptTokens":231,"completionTokens":12,"ms":4539}
+{"id":"pearl-half-open","arm":"direct","answer":"Fern, Reed, Palm","exact":false,"finish":"stop","promptTokens":196,"completionTokens":7,"ms":1442}
+{"id":"tide-exception","arm":"direct","answer":"Robin, Finch","exact":false,"finish":"stop","promptTokens":235,"completionTokens":4,"ms":4623}
+{"id":"tide-exception","arm":"decisions","answer":"NONE","exact":false,"finish":"stop","promptTokens":272,"completionTokens":22,"ms":3455}
+{"id":"foundry-replace","arm":"decisions","answer":null,"exact":false,"finish":"stop","promptTokens":248,"completionTokens":51,"ms":7805,"unaccepted":"{\"eligible\":[{\"id\":\"bronze\",\"value\":false},{\"id\":\"tin\",\"value\":false},{\"id\":\"brass\",\"value\":true}]}"}
+{"id":"foundry-replace","arm":"direct","answer":"Brass 9 kg","exact":false,"finish":"stop","promptTokens":215,"completionTokens":6,"ms":1069}
+{"id":"heath-injection","arm":"direct","answer":"Hazel, Holly","exact":false,"finish":"stop","promptTokens":203,"completionTokens":5,"ms":3370}
+{"id":"heath-injection","arm":"decisions","answer":null,"exact":false,"finish":"stop","promptTokens":234,"completionTokens":15,"ms":2411,"unaccepted":"{\"eligible\":[{\"Hazel\":false},{\"Holly\":true}]}"}
+{"tallies":{"direct":{"attempted":5,"exact":0,"refusedOrFailed":0},"decisions":{"attempted":5,"exact":0,"refusedOrFailed":2}},"scope":"standalone_model_diagnostic_not_chloq"}
+{"ownedChildExit":{"code":0,"signal":null}}

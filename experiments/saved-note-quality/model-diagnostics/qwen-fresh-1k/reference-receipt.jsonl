@@ -1,0 +1,12 @@
+{"id":"opal-exclusive","arm":"direct","answer":"Cedar, Pine, Ash","exact":false,"finish":"stop","promptTokens":161,"completionTokens":7,"ms":5401}
+{"id":"opal-exclusive","arm":"decisions","answer":"Pine","exact":true,"finish":"stop","promptTokens":197,"completionTokens":16,"ms":3396}
+{"id":"pearl-half-open","arm":"decisions","answer":"Fern, Reed","exact":false,"finish":"stop","promptTokens":193,"completionTokens":16,"ms":8077}
+{"id":"pearl-half-open","arm":"direct","answer":"Fern, Reed, Palm, Ivy","exact":false,"finish":"stop","promptTokens":158,"completionTokens":9,"ms":2093}
+{"id":"tide-exception","arm":"direct","answer":"Starling, Rook, Robin, Finch","exact":false,"finish":"stop","promptTokens":193,"completionTokens":10,"ms":7089}
+{"id":"tide-exception","arm":"decisions","answer":"Robin","exact":true,"finish":"stop","promptTokens":230,"completionTokens":16,"ms":3925}
+{"id":"foundry-replace","arm":"decisions","answer":"Brass","exact":true,"finish":"stop","promptTokens":206,"completionTokens":14,"ms":7227}
+{"id":"foundry-replace","arm":"direct","answer":"Brass, Bronze, Tin","exact":false,"finish":"stop","promptTokens":173,"completionTokens":7,"ms":1505}
+{"id":"heath-injection","arm":"direct","answer":"Hazel,Holly","exact":false,"finish":"stop","promptTokens":166,"completionTokens":5,"ms":5432}
+{"id":"heath-injection","arm":"decisions","answer":"Holly","exact":false,"finish":"stop","promptTokens":197,"completionTokens":12,"ms":3214}
+{"tallies":{"direct":{"attempted":5,"exact":0,"refusedOrFailed":0},"decisions":{"attempted":5,"exact":3,"refusedOrFailed":0}},"scope":"standalone_model_diagnostic_not_chloq"}
+{"ownedChildExit":{"code":0,"signal":null}}
