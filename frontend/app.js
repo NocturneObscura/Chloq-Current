@@ -298,7 +298,7 @@ function escapeHtml(str) {
 // State variables
 let pollingInterval = null;
 let isSandboxMode = false;
-let metricMode = 0, metricsRequested = 0, metricsRendered = 0;
+let metricMode = 0, activeMetricsPoll = null;
 let activeSandboxRun = null;
 
 // Initialize app
@@ -552,28 +552,39 @@ function useSuggestion(text) {
 // SYSTEM METRICS POLLING
 // --------------------------------------------------------------------------
 function startMetricsPolling() {
+  if (pollingInterval) clearInterval(pollingInterval);
   fetchMetrics();
   pollingInterval = setInterval(fetchMetrics, 2000);
 }
 
+function cancelMetricsPoll() {
+  const previous=activeMetricsPoll;
+  activeMetricsPoll=null;
+  previous?.abort();
+}
+
 async function fetchMetrics() {
-  if (isSandboxMode) return;
-  const mode = metricMode, request = ++metricsRequested;
-  
+  if (isSandboxMode || activeMetricsPoll) return;
+  const poll=new AbortController(), mode=metricMode;
+  activeMetricsPoll=poll;
+  const current=()=>activeMetricsPoll===poll && metricMode===mode && !isSandboxMode;
+  const deadline=setTimeout(()=>poll.abort(),4500);
   try {
-    const response = await fetch('/api/metrics');
+    const response=await fetch('/api/metrics',{signal:poll.signal,redirect:'error'});
     if (!response.ok) throw new Error('Failed to fetch metrics');
-    const data = await response.json();
-    if (mode !== metricMode || request <= metricsRendered) return;
-    metricsRendered = request;
+    const data=await response.json();
+    if (!current() || poll.signal.aborted) return;
     updateMetricsUI(data);
   } catch (err) {
-    if (mode !== metricMode || request <= metricsRendered) return;
-    metricsRendered = request;
+    if (!current()) return;
     updateMetricsUI({});
     console.error('Error fetching hardware metrics:', err);
-    document.getElementById('system-status-indicator').classList.remove('live');
-    document.getElementById('system-status-indicator').innerHTML = '<span class="indicator-dot" style="background-color: var(--text-muted)"></span>Offline';
+    const status=document.getElementById('system-status-indicator');
+    status.classList.remove('live');
+    status.innerHTML='<span class="indicator-dot" style="background-color: var(--text-muted)"></span>Offline';
+  } finally {
+    clearTimeout(deadline);
+    if (activeMetricsPoll===poll) activeMetricsPoll=null;
   }
 }
 
@@ -668,6 +679,7 @@ function setupSandboxListeners() {
   sandboxToggle.addEventListener('change', () => {
     isSandboxMode = sandboxToggle.checked;
     metricMode++;
+    cancelMetricsPoll();
     const pending=activeSandboxRun;
     activeSandboxRun=null;
     pending?.abort();

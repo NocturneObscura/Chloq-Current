@@ -72,6 +72,7 @@ test('a late live request cannot overwrite an active sandbox fixture', async () 
   const context = vm.createContext({
     document: {getElementById: element, querySelector: () => null},
     window: {addEventListener() {}},
+    AbortController, setTimeout, clearTimeout,
     fetch: () => response
   });
   vm.runInContext(fs.readFileSync(new URL('../frontend/app.js', import.meta.url), 'utf8'), context);
@@ -119,4 +120,35 @@ test('an old sandbox route cannot reopen the monitor after returning to Live', a
   await current;
   assert.equal(result.renders,1);
   assert.equal(element('streaming-monitor').style.display,'block');
+});
+
+test('one bounded live request owns the dashboard, and a mode change cancels it', async()=>{
+  const elements=new Map();
+  const element=id=>{
+    if(!elements.has(id))elements.set(id,{style:{},addEventListener(){}});
+    return elements.get(id);
+  };
+  const attempts=[];
+  const context=vm.createContext({
+    document:{getElementById:element,querySelector:()=>null},window:{addEventListener(){}},
+    AbortController,setTimeout,clearTimeout,
+    fetch:(_,{signal}={})=>new Promise(resolve=>attempts.push({signal,resolve}))
+  });
+  vm.runInContext(fs.readFileSync(new URL('../frontend/app.js',import.meta.url),'utf8'),context);
+  const old=vm.runInContext('fetchMetrics()',context);
+  const duplicate=vm.runInContext('fetchMetrics()',context);
+  assert.equal(attempts.length,1);
+  await duplicate;
+  assert.equal(attempts[0].signal.aborted,false);
+  vm.runInContext('isSandboxMode=true; metricMode++; cancelMetricsPoll(); isSandboxMode=false; metricMode++;',context);
+  assert.equal(attempts[0].signal.aborted,true);
+  const newer=vm.runInContext('fetchMetrics()',context);
+  attempts[0].resolve({ok:true,json:async()=>({cpu_usage_percent:99})});
+  await old;
+  assert.notEqual(element('cpu-val').textContent,'99%');
+  await vm.runInContext('fetchMetrics()',context);
+  assert.equal(attempts.length,2);
+  attempts[1].resolve({ok:true,json:async()=>({cpu_usage_percent:14})});
+  await newer;
+  assert.equal(element('cpu-val').textContent,'14%');
 });
