@@ -1,3 +1,4 @@
+import {installRegularModelStats} from './fixtures/regular-model-stats.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -43,6 +44,7 @@ for(const [name,override,ready,options,want] of cases)test(`automatic model iden
   };
   fs.existsSync=function(file){return paths.has(String(file))?ready.includes(paths.get(String(file))):exists.call(this,file);};
   fs.statSync=function(file,...args){return paths.has(String(file))?{size:2000000000}:stat.call(this,file,...args);};
+  const restoreModelStats=installRegularModelStats({paths,available:tier=>ready.includes(tier)});
   fs.readFileSync=function(file,...args){
     const name=String(file);
     if(name.endsWith('/logs/llama-server.pid')){if(!resident)throw Object.assign(Error('No synthetic resident'),{code:'ENOENT'});return String(process.pid);}
@@ -64,5 +66,5 @@ for(const [name,override,ready,options,want] of cases)test(`automatic model iden
       assert.match(plan.decomposition.tasks[0].routing_note,/1B.*3B.*unverified/);
     }
     if(name==='9B no opt-in cannot remap8B')assert.equal(observed.preferredTier,'9B');
-  }finally{fs.readFileSync=read;fs.existsSync=exists;fs.statSync=stat;fs.realpathSync=realpath;}
+  }finally{restoreModelStats();fs.readFileSync=read;fs.existsSync=exists;fs.statSync=stat;fs.realpathSync=realpath;}
 });
