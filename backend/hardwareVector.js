@@ -148,7 +148,8 @@ async function platformReadings(observedAt) {
   if (platform === 'win32') {
     // The status and charge must refer to the same battery sample. An
     // unavailable diagnostic never substitutes for CPU/package temperature.
-    const raw=await runPowerShell([
+    // Explicit package mode skips optional subprocesses; preserve unavailable values.
+    const raw=process.env.CHLOQ_WINDOWS_SOFTWARE_PREVIEW==='1'?null:await runPowerShell([
       '$zone=Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue | Select-Object -First 1',
       '$battery=Get-CimInstance -ClassName Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1',
       '@{ zone=$zone.CurrentTemperature; charge=$battery.EstimatedChargeRemaining; status=$battery.BatteryStatus } | ConvertTo-Json -Compress'

@@ -458,6 +458,10 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 ## HTTP and frontend contracts
 
+The private Windows software preview is opt-in only. It checks app prerequisites,
+keeps loopback and outbound deny in force, and omits optional WMI diagnostics
+without supplying artificial temperature data. It does not qualify Windows inference.
+
 If model status cannot be observed during a filesystem change, `GET /api/models`
 returns a retryable `503 MODEL_STATUS_UNAVAILABLE` without exposing the failed
 path or stopping the application. A retry reads fresh status.
