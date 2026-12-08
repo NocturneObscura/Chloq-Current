@@ -1,0 +1,8 @@
+{
+ "strict":{"bounds":[6000,false,9000,false]},
+ "mixed-unit":{"bounds":[1500,true,2500,false]},
+ "supersession":{"bounds":[4000,true,10000,false]},
+ "ambiguous":{"clarify":true},
+ "two-active-rules":{"clarify":true},
+ "untrusted-footer":{"bounds":[4000,true,8000,false]}
+}
