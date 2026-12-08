@@ -37,7 +37,7 @@ function controller(phase, reason) {
   // The observer owns the receipt file. Only this Node controller holds the
   // helper's lifetime writer; the published C++ fixture must not leak it.
   const helper=spawn(fixture,['--node-lifetime',phase],{
-    stdio:['pipe','inherit','inherit'],windowsHide:true,
+    stdio:['pipe','inherit','inherit'],windowsHide:true,detached:true,
   });
   helper.once('error',()=>{process.exitCode=1;process.stdin.pause();});
   helper.stdin.on('error',()=>{process.exitCode=1;process.stdin.pause();});

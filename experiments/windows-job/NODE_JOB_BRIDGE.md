@@ -33,3 +33,10 @@ The observation channel now uses a unique receipt file instead of waiting
 on the controller's stdout-pipe close. The helper's lifetime pipe, real
 Node termination and strict cleanup assertions are unchanged. A native
 rerun must still prove all four cases; silence is not cleanup.
+
+For this diagnostic, only the helper is spawned detached, so libuv's
+[default Windows kill-on-close job](https://raw.githubusercontent.com/libuv/libuv/v1.x/src/win/process.c)
+does not kill it along with the Node controller. The C++ helper's own
+job remains kill-on-close and the explicit lifetime/EOF channel remains
+required. This tests a narrow fixture relationship, not an endorsement
+of detached production model processes.
