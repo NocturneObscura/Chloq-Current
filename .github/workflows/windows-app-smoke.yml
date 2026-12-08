@@ -14,12 +14,12 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Verify docs and start the source application
+      - name: Verify docs and exercise the Windows preview launcher
         shell: pwsh
         run: |
           node --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/check_documentation.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/smoke_app.mjs
+          node scripts/smoke_app.mjs --preview-launcher
           exit $LASTEXITCODE

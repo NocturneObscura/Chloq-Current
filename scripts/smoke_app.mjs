@@ -7,6 +7,11 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--preview-launcher'),
+  'smoke accepts only --preview-launcher or no arguments');
+const launcher = args.length === 1;
+const entry = launcher ? 'scripts/start_local_preview.mjs' : 'backend/server.js';
 const scratch = await mkdtemp(path.join(os.tmpdir(), 'chloq-app-smoke-'));
 let child;
 let exited;
@@ -16,9 +21,10 @@ let didExit = false;
 try {
   const nativeEnv = Object.fromEntries(['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP']
     .filter(key => process.env[key]).map(key => [key, process.env[key]]));
-  child = spawn(process.execPath, [path.join(root, 'backend/server.js')], {
+  child = spawn(process.execPath, [path.join(root, entry)], {
     cwd: root,
     env: {...nativeEnv, HOME: scratch, USERPROFILE: scratch,
+      ...(launcher && process.platform === 'win32' ? {CHLOQ_EXPERIMENT_WINDOWS_APP_SHELL:'1'} : {}),
       CHLOQ_HOST: '127.0.0.1', CHLOQ_PORT: '0',
       CHLOQ_KEYSTORE_DIR: path.join(scratch, 'keys'),
       CHLOQ_PROJECT_MEMORY_DIR: path.join(scratch, 'projects')},
@@ -42,6 +48,7 @@ try {
     await delay(125);
   }
   assert.ok(port > 0 && port <= 65535 && !didExit, 'owned app must report its bound port');
+  if (launcher) assert.match(stdout, /^CHLOQ local software preview: local inference remains unqualified; no model\/runtime is bundled\.\s*$/m);
   const request = (route, body) => fetch(`http://127.0.0.1:${port}${route}`, {
     signal: AbortSignal.timeout(4000), redirect: 'error',
     ...(body === undefined ? {} : {method: 'POST',
@@ -97,6 +104,7 @@ try {
   }
 }
 console.log(JSON.stringify({platform: process.platform, appSmoke: 'passed',
+  entrypoint: launcher ? 'preview_launcher' : 'source_server',
   browserAssets: 'served', cloudDenial: 'passed',
   nodeShutdown: process.platform === 'win32' ? 'process_exit_only' : 'graceful_exit',
   nativeInference: 'not_tested', windowsExecutable: 'not_tested'}));
