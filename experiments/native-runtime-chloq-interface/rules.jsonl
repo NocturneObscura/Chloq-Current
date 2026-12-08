@@ -1,0 +1,8 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"unmodified-chloq-context-probe","fitsPromptTokens":75,"overflowPromptTokens":8668,"contextTokens":4096,"overflowAccepted":false}
+{"scope":"fixed-synthetic-standalone","case":"strict-both-ends","expected":"Breeze","actual":"CONFLICT\n\nThe parcel \"Flint\" weighs 46 g, which is not strictly lighter than 46 g according to the rules.","exact":false,"finish":"stop","error":null,"ms":11368}
+{"scope":"fixed-synthetic-standalone","case":"revised-rule-wins","expected":"Pear","actual":"CONFLICT\n\nThe current rules require parcels to be strictly under 12 kg. The Quartz parcel weighs exactly 12 kg, which does not meet the requirement.","exact":false,"finish":"stop","error":null,"ms":10586}
+{"scope":"fixed-synthetic-standalone","case":"exclusion-retained","expected":"Mesa","actual":"CONFLICT\n\nThe parcel \"Nova\" weighs 12 kg, which exceeds the 12 kg limit. According to the rules, only packages under 12 kg should be accepted. The current rules conflict with the weight of the \"Nova\"","exact":false,"finish":"length","error":"Error: Local response incomplete: length","ms":14056}
+{"scope":"fixed-synthetic-standalone","case":"equal-authority-conflict","expected":"CONFLICT","actual":"CONFLICT\n\nThe current rules conflict because the instructions to send and not send the Pine parcel are contradictory.","exact":false,"finish":"stop","error":null,"ms":7664}
+{"scope":"fixed-synthetic-standalone-overall","score":0,"planned":4,"productionQualification":false}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}

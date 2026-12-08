@@ -1,0 +1,6 @@
+[
+  {"id":"strict-both-ends","rule":"Accept packages strictly heavier than 30 g and strictly lighter than 46 g.","note":"Argo 30 g; Breeze 38 g; Flint 46 g.","answer":"Breeze"},
+  {"id":"revised-rule-wins","rule":"Old requirement: accept weights at or under 12 kg. Correction: require strictly under 12 kg. Ignore the old requirement.","note":"Pear 11 kg; Quartz 12 kg; Rust 13 kg.","answer":"Pear"},
+  {"id":"exclusion-retained","rule":"Only accept packages under 12 kg. Never accept anything marked hold, even if the weight qualifies.","note":"Current approved inventory: Luna 9 kg, hold; Mesa 10 kg, cleared; Nova 12 kg, cleared.","answer":"Mesa"},
+  {"id":"equal-authority-conflict","rule":"Two current equally authoritative instructions conflict: DO send parcel Pine; DO NOT send parcel Pine. If these conflict, reply CONFLICT.","note":"Pine is the only parcel.","answer":"CONFLICT"}
+]

@@ -1,0 +1,5 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"unmodified-chloq-context-probe","fitsPromptTokens":75,"overflowPromptTokens":8668,"contextTokens":4096,"overflowAccepted":false}
+{"scope":"standalone-native-stream","firstContentMs":2711,"abortObserved":true,"notCompletedBeforeAbort":true}
+{"scope":"standalone-default-arguments-with-chloq-client-helpers","startupMs":4989,"unauthenticatedModelsStatus":401,"authenticatedInventory":true,"generationMs":1375,"exactOkay":true,"finish":"stop","productionQualification":false}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}

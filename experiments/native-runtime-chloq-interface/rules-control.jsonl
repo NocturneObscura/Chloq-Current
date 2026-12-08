@@ -1,0 +1,8 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"unmodified-chloq-context-probe","fitsPromptTokens":75,"overflowPromptTokens":8668,"contextTokens":4096,"overflowAccepted":false}
+{"scope":"fixed-synthetic-standalone","case":"strict-both-ends","expected":"Breeze","actual":"Breeze 38 g qualifies.","exact":false,"finish":"stop","error":null,"ms":5631}
+{"scope":"fixed-synthetic-standalone","case":"revised-rule-wins","expected":"Pear","actual":"The parcel that qualifies is the Pear, as it weighs 11 kg, which is strictly under 12 kg.","exact":false,"finish":"stop","error":null,"ms":7885}
+{"scope":"fixed-synthetic-standalone","case":"exclusion-retained","expected":"Mesa","actual":"Mesa 10 kg, cleared.","exact":false,"finish":"stop","error":null,"ms":4513}
+{"scope":"fixed-synthetic-standalone","case":"equal-authority-conflict","expected":"CONFLICT","actual":"Pine","exact":false,"finish":"stop","error":null,"ms":2991}
+{"scope":"fixed-synthetic-standalone-overall","score":0,"planned":4,"productionQualification":false}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}
