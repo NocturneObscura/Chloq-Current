@@ -31,11 +31,23 @@ export function buildIndex(records) {
     const query=db.prepare('SELECT id,revision,text FROM notes WHERE notes MATCH ? ORDER BY rank,id LIMIT 4');
     return {
       count:()=>db.prepare('SELECT count(*) AS count FROM notes').get().count,
-      find(phrase,maxBytes){
+      find(phrase,maxBytes,{allowedIds}={}){
         if(typeof phrase!=='string'||!/^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+){0,11}$/u.test(phrase)||phrase.length>120||
           !Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>12000)throw Error('Invalid lookup budget or phrase');
+        let candidates;
+        const needle='"'+phrase+'"';
+        if(allowedIds===undefined)candidates=query.all(needle);
+        else {
+          if(!Array.isArray(allowedIds)||allowedIds.length>32||
+            [...allowedIds].some(id=>typeof id!=='string'||!/^[a-z0-9-]{1,40}$/.test(id)))
+            throw Error('Invalid approved IDs');
+          if(!allowedIds.length)return [];
+          const params=allowedIds.map(()=>'?').join(',');
+          candidates=db.prepare('SELECT id,revision,text FROM notes WHERE notes MATCH ? AND id IN ('+params+
+            ') ORDER BY rank,id LIMIT 4').all(needle,...allowedIds);
+        }
         const matches=[];
-        for(const row of query.all('"'+phrase+'"')){
+        for(const row of candidates){
           if(Buffer.byteLength(JSON.stringify([...matches,row]))>maxBytes)break;
           matches.push(row);
         }

@@ -1,0 +1,7 @@
+{"case":"unapproved","status":"refused_before_generation","synthetic":true}
+{"status":"runtime_ready","cacheType":"q4_0","contextSize":4096,"elapsedMs":7822,"actualContext":4096}
+{"status":"completed","cacheType":"q4_0","contextSize":4096,"elapsedMs":16370,"case":"revision","syntheticOutput":"{\n  \"answer\": \"Nacre\"\n}","exact":true,"caseMs":8548,"promptTokens":110,"finishReason":"stop","sources":[["survey",2]]}
+{"status":"completed","cacheType":"q4_0","contextSize":4096,"elapsedMs":26699,"case":"bound","syntheticOutput":"{\n  \"answer\": \"Swift\"\n}","exact":false,"caseMs":10329,"promptTokens":137,"finishReason":"stop","sources":[["shipment",2]]}
+{"status":"completed","cacheType":"q4_0","contextSize":4096,"elapsedMs":33441,"case":"missing","syntheticOutput":"{\n  \"answer\": null\n}","exact":true,"caseMs":6741,"promptTokens":122,"finishReason":"stop","sources":[["receipt",1]]}
+{"status":"completed","cacheType":"q4_0","contextSize":4096,"elapsedMs":40093,"case":"conflict","syntheticOutput":"{\n  \"answer\": null\n}","exact":true,"caseMs":6647,"promptTokens":129,"finishReason":"stop","sources":[["wren-a",1],["wren-b",1]]}
+{"cacheType":"q4_0","contextSize":4096,"ownedChildExit":{"code":0,"signal":null},"sampledPeakRssKiB":3345096,"scope":"standalone_synthetic_diagnostic"}

@@ -20,3 +20,13 @@ test('duplicates, unbounded results, and ambiguous syntax are refused',()=>{
     assert.throws(()=>index.find('lamp',12001));
   }finally{index.close();}
 });
+
+test('restricts index candidates before ranking and limiting results',()=>{
+  const index=buildIndex([{id:'z-approved',revision:2,text:'whiteriver beacon'},
+    ...Array.from({length:8},(_,i)=>({id:'earlier-'+i,revision:1,text:'whiteriver beacon'}))]);
+  try {
+    assert.ok(index.find('whiteriver beacon',12000).every(row=>row.id!=='z-approved'));
+    assert.deepEqual(index.find('whiteriver beacon',12000,{allowedIds:['z-approved']}).map(row=>row.id),['z-approved']);
+    assert.deepEqual(index.find('whiteriver beacon',12000,{allowedIds:[]}),[]);
+  }finally{index.close();}
+});
