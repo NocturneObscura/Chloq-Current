@@ -46,3 +46,10 @@ jobs:
           $defaultOk = Test-ProbeReceipt -Mode 'default' -Expected '{"before_resume":"passed","tree_cleanup":"passed","retry":"passed","unrelated_canary":"passed"}'
           $ownerDeathOk = Test-ProbeReceipt -Mode 'owner-death' -ProbeArgs @('--owner-death') -Expected '{"controller_death_before_resume":"passed","controller_death_running_tree":"passed","retry":"passed","unrelated_canary":"passed"}'
           if (-not ($defaultOk -and $ownerDeathOk)) { exit 1 }
+      - name: Check Node controller lifetime and verified job-wide cleanup
+        shell: pwsh
+        run: |
+          node --test experiments/windows-job/node-job-bridge.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node experiments/windows-job/node-job-bridge.mjs
+          exit $LASTEXITCODE

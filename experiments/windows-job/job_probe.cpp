@@ -85,8 +85,43 @@ Observed describe(HANDLE process) {
           "read exact process identity");
   return out;
 }
-void check_case(HANDLE unrelated, bool resume, unsigned ordinal,
-                HANDLE report = nullptr, const std::wstring& provided_event = L"") {
+DWORD active_processes(HANDLE job) {
+  JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
+  require(QueryInformationJobObject(job, JobObjectBasicAccountingInformation,
+                                    &accounting, sizeof(accounting), nullptr) != 0,
+          "query full job accounting");
+  return accounting.ActiveProcesses;
+}
+
+const char* await_lifetime_command(HANDLE lifetime) {
+  const ULONGLONG start = GetTickCount64();
+  while (GetTickCount64() - start < 8000) {
+    DWORD available = 0;
+    if (!PeekNamedPipe(lifetime, nullptr, 0, nullptr, &available, nullptr)) {
+      const DWORD error = GetLastError();
+      if (error == ERROR_BROKEN_PIPE || error == ERROR_PIPE_NOT_CONNECTED ||
+          error == ERROR_NO_DATA)
+        return "eof";
+      throw std::runtime_error("lifetime pipe observation failed (Win32 " +
+                               std::to_string(error) + ")");
+    }
+    if (available != 0) {
+      // The helper is the only reader. Read only a byte already reported present.
+      char command = '\0';
+      DWORD read = 0;
+      require(available == 1 && ReadFile(lifetime, &command, 1, &read, nullptr) &&
+              read == 1 && command == 'S', "expected one lifetime stop byte");
+      return "stop";
+    }
+    Sleep(10);
+  }
+  throw std::runtime_error("lifetime signal timed out");
+}
+
+const char* check_case(HANDLE unrelated, bool resume, unsigned ordinal,
+                HANDLE report = nullptr, const std::wstring& provided_event = L"",
+                HANDLE lifetime = nullptr) {
+  require(!(report && lifetime), "only one diagnostic protocol");
   Handle job(CreateJobObjectW(nullptr, nullptr));
   require(job.ptr != nullptr, "create job");
   JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
@@ -118,6 +153,36 @@ void check_case(HANDLE unrelated, bool resume, unsigned ordinal,
     require(grandchild.ptr && IsProcessInJob(grandchild.ptr, job.ptr, &member) && member,
             "retain exact descendant observation handle");
   }
+  if (lifetime) {
+    const DWORD expected = resume ? 2U : 1U;
+    require(WaitForSingleObject(process.ptr, 0) == WAIT_TIMEOUT &&
+            (!grandchild.ptr || WaitForSingleObject(grandchild.ptr, 0) == WAIT_TIMEOUT) &&
+            active_processes(job.ptr) == expected, "job processes must be live at ready");
+    const auto phase = resume ? "running" : "suspended";
+    std::cout << "{\"event\":\"ready\",\"phase\":\"" << phase << "\",\"active\":"
+              << expected << "}\n" << std::flush;
+    require(static_cast<bool>(std::cout), "deliver ready receipt");
+    const char* reason = await_lifetime_command(lifetime);
+    require(TerminateJobObject(job.ptr, 0xC10B) != 0, "terminate exact owned job");
+    const ULONGLONG start = GetTickCount64();
+    for (;;) {
+      const DWORD child = WaitForSingleObject(process.ptr, 0);
+      const DWORD descendant = grandchild.ptr ? WaitForSingleObject(grandchild.ptr, 0)
+                                              : WAIT_OBJECT_0;
+      require((child == WAIT_TIMEOUT || child == WAIT_OBJECT_0) &&
+              (descendant == WAIT_TIMEOUT || descendant == WAIT_OBJECT_0),
+              "observe retained process handles during cleanup");
+      if (child == WAIT_OBJECT_0 && descendant == WAIT_OBJECT_0 &&
+          active_processes(job.ptr) == 0)
+        break;
+      require(GetTickCount64() - start < 5000, "job did not reach verified quiescence");
+      Sleep(10);
+    }
+    if (!resume)
+      require(WaitForSingleObject(ready.ptr, 0) == WAIT_TIMEOUT, "suspended child unexpectedly ran");
+    require(WaitForSingleObject(unrelated, 0) == WAIT_TIMEOUT, "unrelated canary must stay alive");
+    return reason;
+  }
   if (report) {
     const Receipt receipt{describe(process.ptr), grandchild.ptr ? describe(grandchild.ptr) : Observed{}};
     DWORD written = 0;
@@ -134,6 +199,7 @@ void check_case(HANDLE unrelated, bool resume, unsigned ordinal,
   if (!resume)
     require(WaitForSingleObject(ready.ptr, 0) == WAIT_TIMEOUT, "suspended child unexpectedly ran");
   require(WaitForSingleObject(unrelated, 0) == WAIT_TIMEOUT, "unrelated canary must stay alive");
+  return nullptr;
 }
 
 void open_observation(Handle& output, const Observed& expected) {
@@ -232,6 +298,31 @@ int wmain(int argc, wchar_t** argv) {
       require(GetFileType(report.ptr) == FILE_TYPE_PIPE, "require inherited report pipe");
       check_case(nullptr, mode == L"running", 0, report.ptr, event);
       return 1;
+    }
+    if (argc == 3 && std::wstring(argv[1]) == L"--node-lifetime") {
+      const std::wstring mode = argv[2];
+      require(mode == L"suspended" || mode == L"running", "invalid lifetime phase");
+      const HANDLE lifetime = GetStdHandle(STD_INPUT_HANDLE);
+      require(lifetime && lifetime != INVALID_HANDLE_VALUE && GetFileType(lifetime) == FILE_TYPE_PIPE &&
+              SetHandleInformation(lifetime, HANDLE_FLAG_INHERIT, 0),
+              "require a non-inheritable stdin lifetime pipe");
+      const auto unrelated = launch(L"--idle");
+      Handle canary(unrelated.hProcess), canaryThread(unrelated.hThread);
+      const bool resume = mode == L"running";
+      const char* reason = nullptr;
+      try {
+        reason = check_case(canary.ptr, resume, 1, nullptr, L"", lifetime);
+      } catch (...) {
+        TerminateProcess(canary.ptr, 90);
+        WaitForSingleObject(canary.ptr, 5000);
+        throw;
+      }
+      require(TerminateProcess(canary.ptr, 0) &&
+              WaitForSingleObject(canary.ptr, 5000) == WAIT_OBJECT_0, "clean up exact canary");
+      std::cout << "{\"event\":\"clean\",\"phase\":\"" << (resume ? "running" : "suspended")
+                << "\",\"reason\":\"" << reason << "\",\"active\":0,\"canary\":true}\n" << std::flush;
+      require(static_cast<bool>(std::cout), "deliver clean receipt");
+      return 0;
     }
     const bool owner_death = argc == 2 && std::wstring(argv[1]) == L"--owner-death";
     require(argc == 1 || owner_death, "unexpected arguments");
