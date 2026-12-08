@@ -1,4 +1,4 @@
-name: Private EXE Stop while metrics handler is active
+name: Private EXE Stop while keep-alive metrics handler is active
 on:
   push:
     branches: [experiment/fresh-exe-active-metrics]
@@ -9,7 +9,7 @@ concurrency:
   group: fresh-exe-active-metrics-${{ github.ref }}
   cancel-in-progress: false
 env:
-  PINNED_SOURCE: 9cb101671de5f9b404f233c136ad5639f4839487
+  PINNED_SOURCE: 965ed2dd47954203a80148b2724694e9b4d721fa
 jobs:
   build:
     if: github.ref == 'refs/heads/experiment/fresh-exe-active-metrics'

@@ -357,7 +357,7 @@ try {
   $active=[Net.HttpWebRequest]::Create([Uri]("http://127.0.0.1:{0}/api/metrics" -f $port))
   $active.Proxy=$null
   $active.AllowAutoRedirect=$false
-  $active.KeepAlive=$false
+  $active.KeepAlive=$true
   $active.Timeout=4000
   $active.ReadWriteTimeout=4000
   $active.Headers['x-chloq-fixture-active-metrics']='1'
@@ -381,6 +381,7 @@ try {
   $activeResponse=$active.EndGetResponse($activePending)
   try {
     if ([int]$activeResponse.StatusCode -ne 200) { throw 'Active metrics response did not complete successfully' }
+    if ($activeResponse.Headers['Connection'] -notmatch '(?:^|,)\s*close\s*(?:,|$)') { throw 'Draining active metrics response did not advertise Connection: close' }
     $body=New-Object IO.MemoryStream
     try {
       $copy=$activeResponse.GetResponseStream().CopyToAsync($body)
@@ -402,7 +403,7 @@ try {
   [pscustomobject][ordered]@{scope='software-shell-only';hostedServerComparison=[bool]$HostedServerComparison; exeSha256=$pin; sourceRevision=$ExpectedSourceRevision; optionalWmiDisabled=$true; build=$build; osArchitecture=$architecture; exeArchitecture='x64';
      stockWindowsPowerShell=$PSVersionTable.PSVersion.ToString(); childPathOmitted=$true; redirectedStdinPreambleBytes=$stdinPreambleSize; localAcl=$true; loopback=$true;
      exactFrontend=$true; localOnlyRefusal=$true; configuredOutboundRefusal=$true; noInferenceGreeting=$true;
-     explicitStop=$true; handlerActiveAtStop=$true; activeMetricsDrained=$true; stageRemoved=$true; portClosed=$true; postStopSocketProof='two_clean_numeric_tables'; activeConnectProbe='not_run'; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
+     explicitStop=$true; handlerActiveAtStop=$true; activeMetricsDrained=$true; activeResponseConnectionClose=$true; stageRemoved=$true; portClosed=$true; postStopSocketProof='two_clean_numeric_tables'; activeConnectProbe='not_run'; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
 } catch {
   # Before any fallback kill or stdin close, preserve this exact child's observation.
   if ($null -eq $remaining -and $null -ne $next) {
