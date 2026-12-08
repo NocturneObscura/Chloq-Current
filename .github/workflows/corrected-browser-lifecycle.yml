@@ -1,0 +1,38 @@
+name: Exact installed CHLOQ browser lifecycle
+on:
+  push:
+    branches: [experiment/corrected-browser-lifecycle-dec8]
+    paths: [.github/workflows/corrected-browser-lifecycle.yml, experiments/corrected-browser-lifecycle/drill.py]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.before == 'a3b7e876baf48672643397bf2ab19b803f5d8fec'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: drill
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb'
+          path: exact-source
+          persist-credentials: false
+      - shell: bash
+        name: Verify identical payload then drive a real browser on fresh install
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/browser-lifecycle.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(git -C exact-source rev-parse HEAD)" = '38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb'
+          node exact-source/scripts/build_local_release.mjs --out "$work/build" >/dev/null
+          printf '%s  %s\n' '2d023b3f7a275264784c5111273e6ab82f3418761bdd0dc9dd2faac8c2396b58' "$work/build/chloq-local-preview.tar.gz" | sha256sum -c
+          mkdir "$work/extracted"
+          tar -xzf "$work/build/chloq-local-preview.tar.gz" --same-permissions --no-same-owner -C "$work/extracted"
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/pip" install --disable-pip-version-check 'playwright==1.62.0'
+          export CHLOQ_CHROME="$(command -v google-chrome)"
+          test -x "$CHLOQ_CHROME"
+          "$work/venv/bin/python" "drill/experiments/corrected-browser-lifecycle/drill.py" "$work/extracted" '73b4a7c492c47d4723eec7e26c0d437e71e2359bd4608ddab9093d6cb6768396' "$work"
