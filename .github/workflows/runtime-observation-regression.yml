@@ -6,11 +6,24 @@ on:
       - 'backend/runtimeObservation.js'
       - 'backend/localRuntime.js'
       - 'backend/modelRegistry.js'
+      - 'tests/constraint-profile-cli.test.mjs'
       - '.github/workflows/runtime-observation-regression.yml'
 permissions:
   contents: read
 jobs:
+  diagnostic-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check test portability without changing the production UID policy
+        run: |
+          id -u
+          node --test tests/constraint-profile-cli.test.mjs
   linux:
+    needs: diagnostic-fixture
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
