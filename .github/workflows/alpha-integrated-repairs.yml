@@ -1,0 +1,39 @@
+name: CHLOQ integrated alpha repairs
+on:
+  push:
+    branches: [experiment/alpha-integrated-repairs-dec8]
+    paths: [.github/workflows/alpha-integrated-repairs.yml]
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm test
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify repaired surfaces and run the installed private candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm run docs:check
+          node --test tests/linux-runtime-managed-node.test.mjs tests/native-startup-ownership.test.mjs tests/project-memory-execution-http.test.mjs
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-repairs.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          node scripts/build_local_release.mjs --out "$work/build" | tee "$work/build.json"
+          manifest="$(node -p 'require(process.argv[1]).manifestSha256' "$work/build.json")"
+          mkdir "$work/unpacked"
+          tar -xzf "$work/build/chloq-local-preview.tar.gz" -C "$work/unpacked"
+          node scripts/install_local_release.mjs --directory "$work/unpacked" --expected-manifest-sha256 "$manifest" --destination "$work/installed"
+          node experiments/combined-private-candidate/check_installed_preview.mjs "$work/installed"
+          node scripts/verify_local_release.mjs --directory "$work/installed" --expected-manifest-sha256 "$manifest"

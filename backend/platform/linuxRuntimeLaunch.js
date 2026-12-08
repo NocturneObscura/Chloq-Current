@@ -56,7 +56,7 @@ export async function startLinuxRuntime(options){
  const owner=processIdentity(process.pid),record=path.join(directory,crypto.randomBytes(16).toString('hex')+'.json');
  check(options);
  const child=spawn(path.join(root,'scripts','start_model_server.sh'),[tier],{cwd:root,
-  env:{...process.env,CHLOQ_MANAGED_LAUNCH:'1',CHLOQ_RUNTIME_LAUNCH_RECORD:record,CHLOQ_RUNTIME_OWNER_PID:String(process.pid),CHLOQ_RUNTIME_OWNER_ID:JSON.stringify(owner)},stdio:['ignore','ignore','ignore']});
+  env:{...process.env,CHLOQ_MANAGED_LAUNCH:'1',CHLOQ_MANAGED_NODE:process.execPath,CHLOQ_RUNTIME_LAUNCH_RECORD:record,CHLOQ_RUNTIME_OWNER_PID:String(process.pid),CHLOQ_RUNTIME_OWNER_ID:JSON.stringify(owner)},stdio:['ignore','ignore','ignore']});
  const attempt={child,record,owner,launchIdentity:null,runtimeIdentity:null};const capability=Object.freeze({});attempts.set(capability,attempt);
  let spawnError;child.once('error',()=>{spawnError=true;});
  try{

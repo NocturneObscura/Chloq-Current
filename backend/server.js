@@ -727,7 +727,7 @@ const server = http.createServer(async (req, res) => {
         // Never also inline it in the task prompt or select a provider-specific suffix.
         function workerTurns(promptText) {
           const current=conversationHistory.at(-1);
-          if(authority?.soleTask&&!partialInput&&!imageData&&!memoryContext
+          if(authority?.soleTask&&!partialInput&&!imageData
             &&current?.role==='user'&&current.content===description
             &&(promptText===description||promptText===`Task: ${description}`)) return conversationHistory;
           return [...conversationHistory,{role:'user',content:promptText}];
