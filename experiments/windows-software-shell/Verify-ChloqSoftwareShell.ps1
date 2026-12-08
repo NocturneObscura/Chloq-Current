@@ -1,14 +1,14 @@
 #requires -Version 5.1
-param([Parameter(Mandatory=$true)][string] $Exe)
+param([Parameter(Mandatory=$true)][string] $Exe,[switch] $HostedServerComparison)
 $ErrorActionPreference = 'Stop'
 $pin = '7119a876c0ac1a4eb121b9aaa7238c690a911c494f241973c560f44fca231e70'
 $windows = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
 $build = 0
 $architecture = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 if (-not [Environment]::Is64BitOperatingSystem -or [Environment]::OSVersion.Platform -ne 'Win32NT' -or
-  $architecture -notin @('AMD64','ARM64') -or $windows.InstallationType -cne 'Client' -or
+  $architecture -notin @('AMD64','ARM64') -or (($HostedServerComparison -and $windows.InstallationType -notin @('Server','Server Core')) -or (-not $HostedServerComparison -and $windows.InstallationType -cne 'Client')) -or
   -not [int]::TryParse($windows.CurrentBuildNumber,[ref]$build) -or $build -lt 22000) {
-  throw 'Requires Windows 11 x64 or Windows 11 on Arm (with x64 emulation)'
+  throw 'Requires Windows 11 x64 or Arm, or an explicitly selected hosted Server comparison'
 }
 $exeItem = Get-Item -LiteralPath $Exe -Force
 if ($exeItem.PSIsContainer -or ($exeItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
@@ -185,6 +185,53 @@ function Assert-OwnedLoopbackListener([Diagnostics.Process] $Child,[int] $Port) 
      $Child.HasExited,$foreignSeen,$tableSeen)
 }
 
+
+function Get-RedactedExitReceipts([string] $Stdout,[string] $Stderr) {
+  $stops=@(); $phases=@(); $failures=@()
+  $preflight=$false; $portReceipt=$false; $otherOut=0; $otherErr=0
+  foreach ($line in ($Stdout -split '\r?\n')) {
+    if (-not $line) {continue}
+    if ($line -cmatch '^CHLOQ 3\.0 Web Application running at http://localhost:\d{1,5}$') {$portReceipt=$true;continue}
+    if ($line -cmatch '^\{"event":"private_shell_preflight","mode":"software_only".*"host":"127\.0\.0\.1","inference":false\}$') {$preflight=$true;continue}
+    if ($line -cmatch '^\{"event":"private_shell_stop","reason":"(explicit|eof|invalid-control|transport-error)"\}$') {$stops+=@($Matches[1]);continue}
+    $otherOut++
+  }
+  foreach ($line in ($Stderr -split '\r?\n')) {
+    if (-not $line) {continue}
+    if ($line -cmatch '^\[CHLOQ\] (SERVER_FAILED|SHUTDOWN_CLEANUP_INCOMPLETE|MEMORY_SHUTDOWN_CLEANUP_INCOMPLETE)$') {$failures+=@($Matches[1]);continue}
+    if ($line -cmatch '^(SHELL_START_FAILED|SHELL_STAGE_PARENT_UNSAFE|SHELL_PAYLOAD_MISMATCH|SHELL_NOT_READY|SHELL_STAGED_FILE_MISMATCH)$') {$failures+=@($Matches[1]);continue}
+    if ($line -cmatch '^\[CHLOQ\] Port \d{1,5} is already in use\. Kill the existing process or use a different port\.$') {$failures+=@('PORT_IN_USE');continue}
+    if ($line -cmatch '"event":"private_shell_shutdown_phase","phase":"(app-handler-entered|http-callback|exit-code-set)"(?:,"outcome":"(closed|clean|failed)")?') {
+      $phases+=@($Matches[1]);continue
+    }
+    $otherErr++
+  }
+  $reason=if ($stops.Count -gt 1) {'ambiguous'}
+    elseif ($stops.Count -eq 1) {$stops[0]}
+    elseif ($failures -contains 'SERVER_FAILED' -or $failures -contains 'PORT_IN_USE') {'server-failure'}
+    elseif ($failures.Count -gt 0) {'shell-failure'} else {'unexpected-or-unobserved'}
+  [ordered]@{preflight=$preflight;portReceipt=$portReceipt;childReason=$reason;stopCount=$stops.Count;
+    phases=@($phases);errors=@($failures);unclassifiedStdout=$otherOut;unclassifiedStderr=$otherErr}
+}
+function Read-BoundedCapture($Task,[string] $AlreadyObserved) {
+  $done=$false; $fault=$false; $truncated=$false
+  $text=$AlreadyObserved
+  if ($null -ne $Task) {
+    try {
+      $done=$Task.Wait(350)
+      if ($done) {
+        $remaining=$Task.Result
+        $truncated=($text.Length+$remaining.Length -gt 8192)
+        if ($remaining.Length -gt 0 -and $text.Length -lt 8192) {
+          $text += $remaining.Substring(0,[Math]::Min($remaining.Length,8192-$text.Length))
+        }
+      }
+    } catch {$fault=$true}
+  }
+  if ($text.Length -gt 8192) {$truncated=$true;$text=$text.Substring(0,8192)}
+  @{Text=$text;Completed=$done;Fault=$fault;Truncated=$truncated}
+}
+
 Assert-Digest
 foreach ($check in @($profilePath,(Join-Path $profilePath 'AppData'),$parent)) { Assert-PrivateDirectory $check }
 $initial=@(Get-Stages)
@@ -202,10 +249,16 @@ try {
 } finally { if (-not $refused.HasExited) { $refused.Kill() }; $refused.Dispose() }
 
 $child=Start-Shell '--run-private-shell'
+$trace=[Diagnostics.Stopwatch]::StartNew()
+$phase='capture-initialization'; $stopAttempted=$false; $stageSeen=$false; $stdinCodePage=-1; $stdinPreambleSize=-1; $port=0
+$errRead=$null; $remaining=$null; $next=$null
+$lines=New-Object 'System.Collections.Generic.List[string]'
 try {
+  $stdinCodePage=$child.StandardInput.Encoding.CodePage
+  $stdinPreambleSize=$child.StandardInput.Encoding.GetPreamble().Length
+  $phase='startup'
   $errRead=$child.StandardError.ReadToEndAsync()
   $watch=[Diagnostics.Stopwatch]::StartNew()
-  $lines=New-Object 'System.Collections.Generic.List[string]'
   $next=$child.StandardOutput.ReadLineAsync(); $port=0
   while ($watch.ElapsedMilliseconds -lt 12000) {
     if (-not $next.Wait(100)) { if ($child.HasExited) { break }; continue }
@@ -219,12 +272,16 @@ try {
   if ($port -lt 1 -or $port -gt 65535 -or $port -eq 11111 -or $child.HasExited -or
     ($lines -join "`n") -cnotmatch '"mode":"software_only".*"host":"127\.0\.0\.1","inference":false') { throw 'Software-only loopback startup not verified' }
   $remaining=$child.StandardOutput.ReadToEndAsync()
+  $phase='stage-acl'
   $newStages=@(Get-Stages | Where-Object {$initial -notcontains $_})
   if ($newStages.Count -ne 1 -or [IO.Path]::GetFileName($newStages[0]) -cnotmatch '^CHLOQ-Private-Shell-[a-zA-Z0-9]+$') {
     throw 'Expected one exact stage'
   }
   Assert-PrivateDirectory $newStages[0]
+  $stageSeen=$true
+  $phase='listener'
   Assert-OwnedLoopbackListener $child $port
+  $phase='loopback-http'
   $ui=Invoke-Loopback $port '/' ''
   if ($ui.Status -ne 200 -or (Get-Text $ui) -cnotmatch 'CHLOQ') { throw 'UI not served' }
   $asset=Invoke-Loopback $port '/app.js' ''
@@ -239,18 +296,46 @@ try {
   if ($grant.Status -ne 503 -or (Get-Json $grant).error -cne 'OUTBOUND_CONFIG_DENIED') { throw 'Cloud configuration refusal missing' }
   $greeting=Invoke-Loopback $port '/api/execute-task' '{"taskId":1,"description":"hello","hub":"local","selected_model":"local:greeting-rule","outboundPermissions":{"cloud":false,"web":false}}'
   if ($greeting.Status -ne 200 -or (Get-Json $greeting).llm_inference -ne $false) { throw 'Greeting did not prove non-inference' }
-  $child.StandardInput.Write('S')
-  $child.StandardInput.Flush()
+  $phase='explicit-stop'
+  $stopAttempted=$true
+  $child.StandardInput.BaseStream.WriteByte(83)
+  $child.StandardInput.BaseStream.Flush()
   if (-not $child.WaitForExit(7000) -or -not $remaining.Wait(1000) -or -not $errRead.Wait(1000) -or $child.ExitCode -ne 0) {
     throw 'Explicit Stop did not produce a clean process exit'
   }
   if ($remaining.Result -cnotmatch '"event":"private_shell_stop","reason":"explicit"' -or
     $errRead.Result -cnotmatch '"phase":"http-callback","outcome":"closed"' -or
     $errRead.Result -cnotmatch '"phase":"exit-code-set","outcome":"clean"') { throw 'Clean Stop receipts missing' }
+  $phase='post-stop'
   Assert-NoNewStage
   if (Test-PortOpen $port) { throw 'Closed port remained reachable' }
-  [pscustomobject][ordered]@{scope='software-shell-only'; exeSha256=$pin; build=$build; osArchitecture=$architecture; exeArchitecture='x64';
+  [pscustomobject][ordered]@{scope='software-shell-only';hostedServerComparison=[bool]$HostedServerComparison; exeSha256=$pin; build=$build; osArchitecture=$architecture; exeArchitecture='x64';
      stockWindowsPowerShell=$PSVersionTable.PSVersion.ToString(); childPathOmitted=$true; localAcl=$true; loopback=$true;
      exactFrontend=$true; localOnlyRefusal=$true; configuredOutboundRefusal=$true; noInferenceGreeting=$true;
      explicitStop=$true; stageRemoved=$true; portClosed=$true; nativeInference='not_tested'; release='blocked'} | ConvertTo-Json -Compress
+} catch {
+  # Before any fallback kill or stdin close, preserve this exact child's observation.
+  if ($null -eq $remaining -and $null -ne $next) {
+    try {
+      if ($next.Wait(120)) {
+        if ($null -ne $next.Result -and $next.Result.Length -le 2048) {$lines.Add($next.Result)}
+        $remaining=$child.StandardOutput.ReadToEndAsync()
+      }
+    } catch {}
+  }
+  $head=($lines -join [Environment]::NewLine)
+  if ($head.Length -gt 0) {$head += [Environment]::NewLine}
+  $out=Read-BoundedCapture $remaining $head
+  $err=Read-BoundedCapture $errRead ''
+  $hasExited=$child.HasExited
+  try { $stageStatus=if((@(Get-Stages) -join [Environment]::NewLine) -ceq ($initial -join [Environment]::NewLine)){'initial'}else{'changed'} }
+  catch {$stageStatus='unavailable'}
+  $safe=[ordered]@{event='consumer_child_before_fallback';checkpoint=$phase;elapsedMs=$trace.ElapsedMilliseconds;
+    childExited=$hasExited;exitCode=$(if($hasExited){$child.ExitCode}else{$null});stopSendAttempted=$stopAttempted;
+    hadParsedPort=($port -gt 0);stdinCodePage=$stdinCodePage;stdinPreambleBytes=$stdinPreambleSize;
+    stageWasObserved=$stageSeen;stageSnapshot=$stageStatus;stdoutComplete=$out.Completed;stderrComplete=$err.Completed;
+    captureFault=($out.Fault -or $err.Fault);captureTruncated=($out.Truncated -or $err.Truncated);
+    receipts=(Get-RedactedExitReceipts $out.Text $err.Text)}
+  Write-Host (ConvertTo-Json -InputObject $safe -Compress -Depth 4)
+  throw
 } finally { if (-not $child.HasExited) { $child.Kill(); $null=$child.WaitForExit(3000) }; $child.Dispose() }

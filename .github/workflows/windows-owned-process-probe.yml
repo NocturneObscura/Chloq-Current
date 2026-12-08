@@ -1,4 +1,4 @@
-name: Windows 11 on Arm software shell
+name: Compare stock PowerShell launch transport
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,11 @@ permissions:
   actions: read
 jobs:
   software_shell:
-    runs-on: windows-11-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-11-arm, windows-2025]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -18,9 +22,13 @@ jobs:
           run-id: 47993508441
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/chloq-software-shell-arm-test
-      - name: Verify the exact x64 EXE with stock Windows PowerShell on Windows 11 on Arm
+      - name: Verify the exact x64 EXE with stock Windows PowerShell
         shell: powershell
         run: |
           if ($PSVersionTable.PSEdition -cne 'Desktop') { throw 'Requires stock Windows PowerShell' }
           $exe = Join-Path $env:RUNNER_TEMP 'chloq-software-shell-arm-test/chloq-private-shell-win-x64-unsigned.exe'
-          & .\experiments\windows-software-shell\Verify-ChloqSoftwareShell.ps1 -Exe $exe
+          if ('${{ matrix.runner }}' -ceq 'windows-2025') {
+            & .\experiments\windows-software-shell\Verify-ChloqSoftwareShell.ps1 -Exe $exe -HostedServerComparison
+          } else {
+            & .\experiments\windows-software-shell\Verify-ChloqSoftwareShell.ps1 -Exe $exe
+          }
