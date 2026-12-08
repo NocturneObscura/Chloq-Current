@@ -1,7 +1,7 @@
 name: Integrated private release verification
 on:
   push:
-    branches: [experiment/keyboard-submit-guard-dec8]
+    branches: [experiment/draft-close-guard-dec8]
     paths:
       - 'backend/**'
       - 'frontend/**'
@@ -53,3 +53,4 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/chloq-playwright"
           "$RUNNER_TEMP/chloq-playwright/bin/pip" install --disable-pip-version-check playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5
           "$RUNNER_TEMP/chloq-playwright/bin/python" experiments/keyboard-smoke/check.py
+          "$RUNNER_TEMP/chloq-playwright/bin/python" experiments/keyboard-smoke/check-note-close.py
