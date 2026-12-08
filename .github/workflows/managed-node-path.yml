@@ -1,0 +1,40 @@
+name: CHLOQ managed Linux Node interpreter
+on:
+  push:
+    branches: [experiment/managed-node-path-dec8]
+    paths: [.github/workflows/managed-node-path.yml]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e7c1f5032ec0b327ee01a92699a85439585c0a81
+          path: checked-baseline
+          persist-credentials: false
+      - name: Reproduce ambient Node selection without loading any models
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp tests/linux-runtime-managed-node.test.mjs checked-baseline/tests/
+          cd checked-baseline
+          if node --test tests/linux-runtime-managed-node.test.mjs >"$RUNNER_TEMP/managed-node-red.log" 2>&1; then
+            cat "$RUNNER_TEMP/managed-node-red.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/managed-node-red.log"
+          grep -q 'PATH_NODE_SENTINEL' "$RUNNER_TEMP/managed-node-red.log"
+          grep -q '^# fail 1' "$RUNNER_TEMP/managed-node-red.log"
+      - name: Verify explicit managed interpreter and unchanged fail-closed behavior
+        run: |
+          npm run docs:check
+          bash -n scripts/start_model_server.sh
+          node --test tests/linux-runtime-managed-node.test.mjs
+          node test_runtime_contract.mjs
+          npm run check:web

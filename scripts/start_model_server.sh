@@ -8,6 +8,11 @@ unset LLAMA_ARG_CORS_ORIGINS LLAMA_ARG_WEBUI LLAMA_ARG_LOG_PROMPTS_DIR LLAMA_ARG
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TIER="${1:-3B}"
+NODE_BIN=node
+if [[ "${CHLOQ_MANAGED_LAUNCH:-0}" == 1 ]]; then
+  NODE_BIN="${CHLOQ_MANAGED_NODE:-}"
+  [[ "$NODE_BIN" == /* && -f "$NODE_BIN" && -x "$NODE_BIN" ]] || { echo "MANAGED_NODE_UNAVAILABLE" >&2; exit 2; }
+fi
 CONTEXT_SIZE=4096
 BATCH_SIZE=2048
 UBATCH_SIZE=512
@@ -60,7 +65,7 @@ LOG_FILE="$ROOT/logs/llama-server.log"
 for inherited_llama_name in "${!LLAMA_@}"; do unset "$inherited_llama_name"; done
 
 # Resolve one complete immutable configuration tuple before any launch/log write.
-if ! ASSET_ROWS="$(node "$ROOT/scripts/resolve_assets.mjs" --shell)"; then exit 2; fi
+if ! ASSET_ROWS="$("$NODE_BIN" "$ROOT/scripts/resolve_assets.mjs" --shell)"; then exit 2; fi
 RUNTIME=""; MODEL=""; COMPANIONS=(); ALLOWED_MODELS=()
 while IFS=$'\t' read -r kind tier role asset digest; do
   case "$kind" in
@@ -82,13 +87,13 @@ if [[ ! -x "$RUNTIME" ]]; then
 fi
 # Never restart the known crashed identity or promote the diagnostic replacement
 # via this production launcher. This negative hold is not a generic safety proof.
-node --input-type=module - "$ROOT" "$RUNTIME" <<'NODE'
+"$NODE_BIN" --input-type=module - "$ROOT" "$RUNTIME" <<'NODE'
 const [root,runtime]=process.argv.slice(2);
 const {boundedRuntimeIdentity,runtimeLaunchHold}=await import(`${root}/scripts/lib/trial_runtime_gate.mjs`);
 const hold=runtimeLaunchHold(boundedRuntimeIdentity(runtime));
 if(hold){console.error(`[CHLOQ] ${hold}`);process.exit(1);}
 NODE
-node --input-type=module - "$ROOT" <<'NODE'
+"$NODE_BIN" --input-type=module - "$ROOT" <<'NODE'
 const [root]=process.argv.slice(2);
 const {runtimeTerminationSupport}=await import(`${root}/backend/runtimeTermination.js`);
 if(!runtimeTerminationSupport().supported){console.error('NATIVE_PROCESS_CONTROL_UNAVAILABLE');process.exit(1);}
@@ -101,7 +106,7 @@ done
 
 # Verify only the selected model and its companions before touching an existing runtime.
 [[ -x /usr/bin/setpriv ]] || { echo "MODEL_VERIFY_GUARD_UNAVAILABLE" >&2; exit 1; }
-CHLOQ_VERIFY_PARENT_PID="$$" /usr/bin/setpriv --pdeathsig KILL -- node "$ROOT/scripts/verify_models.mjs" --tier "$TIER" --expected-assets "$ASSET_ROWS" || { echo "MODEL_INTEGRITY_FAILED" >&2; exit 1; }
+CHLOQ_VERIFY_PARENT_PID="$$" /usr/bin/setpriv --pdeathsig KILL -- "$NODE_BIN" "$ROOT/scripts/verify_models.mjs" --tier "$TIER" --expected-assets "$ASSET_ROWS" || { echo "MODEL_INTEGRITY_FAILED" >&2; exit 1; }
 
 mkdir -p "$ROOT/logs"
 exec 9>"$ROOT/logs/llama-server.lock"
@@ -110,7 +115,7 @@ if [[ -f "$PID_FILE" ]]; then
   old_pid="$(<"$PID_FILE")"
   if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
     [[ -r "$PID_FILE.identity" ]] || { echo "Saved PID does not belong to a verified runtime identity" >&2; exit 1; }
-    node --input-type=module - "$ROOT" "$old_pid" <<'NODE'
+    "$NODE_BIN" --input-type=module - "$ROOT" "$old_pid" <<'NODE'
 import fs from 'node:fs';
 const [root, pid] = process.argv.slice(2);
 const { processIdentity, sameProcess } = await import(`${root}/backend/processIdentity.js`);
@@ -124,7 +129,7 @@ NODE
     mapfile -d '' -t old_args < "/proc/$old_pid/cmdline"
     # Same exact argv matcher as discovery/native cleanup. Neither a directory
     # prefix nor a companion path authorizes termination of a saved PID.
-    if ! node --input-type=module - "$ROOT" "$old_pid" "${ALLOWED_MODELS[@]}" <<'NODE'
+    if ! "$NODE_BIN" --input-type=module - "$ROOT" "$old_pid" "${ALLOWED_MODELS[@]}" <<'NODE'
 import fs from 'node:fs';
 const [root,pid,...allowed]=process.argv.slice(2);
 const {modelTierFromCommand}=await import(`${root}/backend/modelAssets.js`);
@@ -132,7 +137,7 @@ const assets={tiers:Object.fromEntries(allowed.map((file,index)=>[String(index),
 process.exit(modelTierFromCommand(fs.readFileSync(`/proc/${pid}/cmdline`,'utf8').split('\0'),assets)===null?1:0);
 NODE
     then echo "Saved PID is not a CHLOQ-owned model" >&2; exit 1; fi
-    node --input-type=module - "$ROOT" <<'NODE'
+    "$NODE_BIN" --input-type=module - "$ROOT" <<'NODE'
 import fs from 'node:fs';
 const [root]=process.argv.slice(2);
 const {terminateOwnedRuntime}=await import(`${root}/backend/runtimeTermination.js`);
@@ -145,7 +150,7 @@ NODE
 fi
 
 # The file path is not a credential. Never put the bearer value in argv/env/logs.
-AUTH_FILE="$(node --input-type=module - "$ROOT" <<'NODE'
+AUTH_FILE="$("$NODE_BIN" --input-type=module - "$ROOT" <<'NODE'
 const [root]=process.argv.slice(2);
 const {createRuntimeAuthorization}=await import(`${root}/backend/runtimeAccess.js`);
 console.log(createRuntimeAuthorization());
@@ -154,7 +159,7 @@ NODE
 LAUNCH_COMMAND=("$RUNTIME")
 if [[ -n "${CHLOQ_RUNTIME_OWNER_PID:-}" ]]; then
   [[ "$CHLOQ_RUNTIME_OWNER_PID" =~ ^[0-9]+$ && -x /usr/bin/setpriv ]] || { echo "Owner guard unavailable" >&2; exit 1; }
-  LAUNCH_COMMAND=(node "$ROOT/scripts/runtime_owner_guard.mjs" "$CHLOQ_RUNTIME_OWNER_PID" "$RUNTIME")
+  LAUNCH_COMMAND=("$NODE_BIN" "$ROOT/scripts/runtime_owner_guard.mjs" "$CHLOQ_RUNTIME_OWNER_PID" "$RUNTIME")
 fi
 RUNTIME_ARGS=(serve \
   --model "$MODEL" \
@@ -185,7 +190,7 @@ if [[ -n "${CHLOQ_RUNTIME_OWNER_PID:-}" ]]; then
   # registration inside the existing bounded launcher before caller cancellation.
   registered=false
   for _ in {1..100}; do
-    if CHLOQ_REGISTER_AUTH_FILE="$AUTH_FILE" node --input-type=module - "$ROOT" "$launch_pid" <<'NODE'
+    if CHLOQ_REGISTER_AUTH_FILE="$AUTH_FILE" "$NODE_BIN" --input-type=module - "$ROOT" "$launch_pid" <<'NODE'
 import fs from 'node:fs';
 const [root,pid]=process.argv.slice(2);
 const {sameProcess,processIdentity}=await import(`${root}/backend/processIdentity.js`);
@@ -205,7 +210,7 @@ NODE
   fi
 else
 echo "$launch_pid" > "$PID_FILE"
-CHLOQ_REGISTER_AUTH_FILE="$AUTH_FILE" node --input-type=module - "$ROOT" "$launch_pid" <<'NODE'
+CHLOQ_REGISTER_AUTH_FILE="$AUTH_FILE" "$NODE_BIN" --input-type=module - "$ROOT" "$launch_pid" <<'NODE'
 import fs from 'node:fs';
 const [root, pid] = process.argv.slice(2);
 const { processIdentity } = await import(`${root}/backend/processIdentity.js`);
