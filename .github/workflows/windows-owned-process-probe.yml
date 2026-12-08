@@ -29,8 +29,20 @@ jobs:
 
           function Test-ProbeReceipt {
             param([string]$Mode, [string]$Expected, [string[]]$ProbeArgs = @())
-            $lines = @(& $probe @ProbeArgs)
-            $status = $LASTEXITCODE
+            $out = Join-Path $env:RUNNER_TEMP "chloq-${Mode}-stdout.txt"
+            $err = Join-Path $env:RUNNER_TEMP "chloq-${Mode}-stderr.txt"
+            $parameters = @{
+              FilePath = $probe
+              Wait = $true
+              PassThru = $true
+              RedirectStandardOutput = $out
+              RedirectStandardError = $err
+            }
+            if ($ProbeArgs.Count -gt 0) { $parameters.ArgumentList = $ProbeArgs }
+            $process = Start-Process @parameters
+            $status = $process.ExitCode
+            if (Test-Path $err) { Get-Content -LiteralPath $err | Write-Host }
+            $lines = @(Get-Content -LiteralPath $out)
             if ($status -ne 0) {
               Write-Host "[${Mode}] Process exited $status."
               return $false
