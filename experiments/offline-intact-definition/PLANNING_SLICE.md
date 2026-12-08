@@ -20,6 +20,14 @@ validated. It cannot add web or cloud outside policy.
 Run `node --test experiments/offline-intact-definition/planning-slice.test.mjs`
 for the deadline mechanism and `npm run docs:check` for fingerprints. The
 ceiling is an experimental hypothesis, not a measured cold-start optimum.
+
+On Linux with Node 22.15+ run `node --test experiments/offline-intact-definition/planning-slice-http.test.mjs`
+for a real app HTTP safety check. A test-only module hook stalls the planner;
+no model or network provider runs. With the flag on, the slice cancels the
+planner and the real app refuses to publish a task because the local model is
+unavailable and cloud is denied (HTTP 403). With the flag off, that same
+fixture reaches the original request deadline (HTTP 504). This checks the
+request wiring and refusal, not inference, latency, ownership or quality.
 Before promotion, compare cold and warm complete answers on a qualified host
 using the same model (and model files), deadline, hardware and fresh cases.
 Include exact definitions, compound planning cases, no-output/refusal cases,
