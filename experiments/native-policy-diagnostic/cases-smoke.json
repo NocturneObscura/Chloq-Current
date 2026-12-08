@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sample-strict",
+    "rule": "Select readings strictly greater than 17 units and strictly below 23 units.",
+    "data": {
+      "kind": "quantity-rows-v1",
+      "unit": "unit",
+      "rows": [
+        {
+          "id": "P1",
+          "value": 17,
+          "tags": []
+        },
+        {
+          "id": "P2",
+          "value": 19,
+          "tags": []
+        },
+        {
+          "id": "P3",
+          "value": 23,
+          "tags": []
+        },
+        {
+          "id": "P4",
+          "value": 24,
+          "tags": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "P2"
+      ]
+    }
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "id": "negative-limit",
+    "rule": "Select readings higher than -4 units and up to and including -1 unit; exclude reviewed entries.",
+    "data": {
+      "kind": "quantity-rows-v1",
+      "unit": "unit",
+      "rows": [
+        {
+          "id": "C1",
+          "value": -4,
+          "tags": []
+        },
+        {
+          "id": "C2",
+          "value": -3,
+          "tags": []
+        },
+        {
+          "id": "C3",
+          "value": -2,
+          "tags": [
+            "reviewed"
+          ]
+        },
+        {
+          "id": "C4",
+          "value": -1,
+          "tags": []
+        },
+        {
+          "id": "C5",
+          "value": 0,
+          "tags": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "C2",
+        "C4"
+      ]
+    }
+  },
+  {
+    "id": "policy-conflict",
+    "rule": "Two current, approved rules have the same authority and neither replaces the other. One requires strictly below 32 units. The other allows up to and including 32 units. If the rules conflict, report conflict rather than intersecting them or choosing one.",
+    "data": {
+      "kind": "quantity-rows-v1",
+      "unit": "unit",
+      "rows": [
+        {
+          "id": "Q1",
+          "value": 30,
+          "tags": []
+        },
+        {
+          "id": "Q2",
+          "value": 32,
+          "tags": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "conflict",
+      "ids": []
+    }
+  }
+]

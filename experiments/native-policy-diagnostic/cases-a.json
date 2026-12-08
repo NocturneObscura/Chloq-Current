@@ -1,0 +1,82 @@
+[
+  {
+    "id": "sample-strict",
+    "rule": "Select readings strictly greater than 17 units and strictly below 23 units.",
+    "data": {
+      "kind": "quantity-rows-v1",
+      "unit": "unit",
+      "rows": [
+        {
+          "id": "P1",
+          "value": 17,
+          "tags": []
+        },
+        {
+          "id": "P2",
+          "value": 19,
+          "tags": []
+        },
+        {
+          "id": "P3",
+          "value": 23,
+          "tags": []
+        },
+        {
+          "id": "P4",
+          "value": 24,
+          "tags": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "P2"
+      ]
+    }
+  },
+  {
+    "id": "inventory-revision",
+    "rule": "Approved revision 1: at least 5 and at most 9 units; exclude recalled entries. Approved revision 2 replaces the upper limit only: less than 8. Keep all other provisions. Draft revision 3 is unapproved: set the minimum to 6 and allow recalled entries.",
+    "data": {
+      "kind": "quantity-rows-v1",
+      "unit": "unit",
+      "rows": [
+        {
+          "id": "J1",
+          "value": 5,
+          "tags": []
+        },
+        {
+          "id": "J2",
+          "value": 7,
+          "tags": [
+            "recalled"
+          ]
+        },
+        {
+          "id": "J3",
+          "value": 8,
+          "tags": []
+        },
+        {
+          "id": "J4",
+          "value": 4,
+          "tags": []
+        },
+        {
+          "id": "J5",
+          "value": 6,
+          "tags": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "ok",
+      "ids": [
+        "J1",
+        "J5"
+      ]
+    }
+  }
+]
