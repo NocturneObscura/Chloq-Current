@@ -13,14 +13,14 @@ export function showModelCapabilities(target, report) {
     ? 'Largest listed cold-start memory fit: '+report.largestEstimatedFit
     : 'Largest listed cold-start memory fit: none established'));
   group.append(item('p',report.largestPassingSnapshot
-    ? 'Largest installed tier passing snapshot checks: '+report.largestPassingSnapshot
-    : 'No installed tier passed all snapshot checks'));
+    ? 'Largest installed tier meeting hardware and file checks: '+report.largestPassingSnapshot
+    : 'No installed tier met the hardware and file checks'));
   const list=doc.createElement('ul');
   for (const row of report.rows) {
     const status=row.memoryFit===true?'fits':row.memoryFit===false?'does not fit':'fit unknown';
     list.append(item('li',[row.tier,row.name,row.quantization,ram(row.requiredMb)+' cold estimate',status,
       row.installed?'files present (integrity not checked)':'not installed',row.note,'Skills unmeasured'].filter(Boolean).join(' · ')));
   }
-  group.append(list,item('p','What can it do? Not benchmarked by this check. Parameter count, memory fit and snapshot readiness do not establish speed or answer quality.'));
+  group.append(list,item('p','What can it do? Not benchmarked by this check. Run CHLOQ doctor for runtime holds. This panel does not verify the executable identity, launch, model integrity, speed or answer quality.'));
   target.replaceChildren(group);
 }

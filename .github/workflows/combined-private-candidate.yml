@@ -1,0 +1,17 @@
+name: CHLOQ combined private candidate
+on:
+  push:
+    branches: [experiment/combined-private-candidate-dec8]
+    paths: [.github/workflows/combined-private-candidate.yml]
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm test
+      - run: npm run check:web

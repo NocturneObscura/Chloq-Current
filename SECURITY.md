@@ -295,6 +295,8 @@ shared 64 MiB runtime owner allowance; resident reuse adds no second cold allowa
 Invalid estimates refuse instead of becoming an owner-only requirement. Advisory
 checks charge existing ledger reservations once and never reserve or release them;
 actual runtime admission, thermal checks, privacy and launch holds remain authoritative.
+The model-fit panel does not inspect executable identity or launch holds; use
+the read-only doctor for those prerequisites. An installed tier is not qualified.
 Do not substitute SSD swap/zram for physical memory. Linux capacity additionally
 respects visible cgroup-v2 limits and usage;
 unknown constraints fail closed. Hidden ancestors and counter races limit what a
@@ -645,7 +647,7 @@ or new private session token. Live HTTP planning takes hardware telemetry from
 the host. Legacy standalone workers still apply their own allowlists and
 runtime admission.
 
-Relevant CPU sensor uncertainty blocks a safe-temperature claim. Generic ACPI/GPU readings are excluded as CPU evidence. Synthetic multi-sensor regressions do not qualify Windows or any physical hardware. Ordinary owned-runtime matching requires explicit six-thread argv; unowned ordinary endpoint reuse remains a preexisting qualification limitation. Explicit node:crypto import removes dependence on global Web Crypto for tool reservations.
+Relevant CPU sensor uncertainty blocks a safe-temperature claim. Generic ACPI/GPU readings are excluded as CPU evidence. On Linux, the kernel Intel package sensor exposed as the exact x86_pkg_temp thermal-zone type is also a measured CPU source. The hottest verified reading wins; invalid readings from a recognized CPU zone refuse rather than falling back to a cooler sensor. Synthetic multi-sensor regressions do not qualify Windows or any physical hardware. Ordinary owned-runtime matching requires explicit six-thread argv; unowned ordinary endpoint reuse remains a preexisting qualification limitation. Explicit node:crypto import removes dependence on global Web Crypto for tool reservations.
 
 ## Candidate staging and evidence sufficiency — 2026-11-22
 

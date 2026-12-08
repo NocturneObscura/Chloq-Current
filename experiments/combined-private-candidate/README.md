@@ -1,0 +1,5 @@
+# Combined private candidate
+
+The private [reviewed browser candidate](https://github.com/NocturneObscura/Chloq-Current/commit/b8280798a811ac9e77440c7803a8c113903acef0) and [opt-in typed quantity experiment](https://github.com/NocturneObscura/Chloq-Current/commit/fc0f97d4afffcbc2ae112c8805e9559a486d1876) developed from separate branches. This combines their verified changed files and reconciles only the overlap in source fingerprints. It does not change the current downloadable private browser preview or make a release. The typed quantity and mass routes remain opt-in, do not interpret prose and do not qualify native inference or thermal behavior. No app configuration defaults, distribution visibility, or licenses were changed. The original repository remains untouched.
+
+The exact combined source is tested on a clean hosted Linux checkout using the existing full source suite and no-model app smoke. Prior real Chrome evidence was collected on the browser parent, not re-run as part of this combined CI. No external distribution is approved.

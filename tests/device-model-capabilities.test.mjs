@@ -44,7 +44,7 @@ test('screen labels fit, readiness and lack of capability evidence separately',(
   const flatten=n=>[n.textContent,...n.children.flatMap(flatten)];
   const copy=flatten(target.node).join(' ');
   assert.match(copy,/Largest listed cold-start memory fit: 9B/);
-  assert.match(copy,/No installed tier passed all snapshot checks/);
+  assert.match(copy,/No installed tier met the hardware and file checks/);
   assert.match(copy,/Not benchmarked/);
 });
 
@@ -68,4 +68,18 @@ test('no model fit or ready badge if the RAM observation contradicts its source 
     assert.equal(v.largestEstimatedFit,null);
     assert.equal(v.largestPassingSnapshot,null);
   }
+});
+
+test('an installed executable does not make runtime launch or model integrity verified',()=>{
+  const report=view(11000);
+  assert.match(report.rows[0].note,/runtime identity.*not checked/i);
+  const make=()=>({textContent:'',children:[],append(...nodes){this.children.push(...nodes);}});
+  const doc={createElement:make,createDocumentFragment:make};
+  const target={ownerDocument:doc,replaceChildren(node){this.node=node;}};
+  showModelCapabilities(target,report);
+  const flatten=n=>[n.textContent,...n.children.flatMap(flatten)].join(' ');
+  const copy=flatten(target.node);
+  assert.match(copy,/Largest installed tier meeting hardware and file checks: 1B/);
+  assert.match(copy,/CHLOQ doctor.*runtime holds/i);
+  assert.doesNotMatch(copy,/passing snapshot checks/i);
 });
