@@ -458,6 +458,10 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 ## HTTP and frontend contracts
 
+The private Windows preview is explicit and disposable: loopback is required,
+outbound access and storage saves are disabled, and optional WMI output remains
+unavailable rather than invented. No Windows inference is qualified.
+
 Image attachment and Send use labeled native buttons, including keyboard
 activation, without an icon asset dependency. The Image button opens the
 existing file input without submitting the draft.
