@@ -103,6 +103,23 @@ inform app-owned process integration and consumer Windows qualification;
 do not treat the preview as packaged Windows inference or clear the
 publication gate based on fixture output.
 
+### Node/controller integration seam (diagnostic)
+
+[Windows run 47987716336](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47987716336)
+at `a6d3e0e` proved the inert Node-to-Win32 bridge on Windows Server 2025:
+explicit Stop, forced Node death with a suspended child, forced Node death
+with a live child and descendant, and a fresh successful run. All four
+completed with a live unrelated canary and zero active processes in the
+verified job. Earlier revisions did not pass. The repaired test uses
+independent receipt capture and a detached diagnostic-only helper that
+still retains its own kill-on-close job; arbitrary runtime commands and
+production admission are not enabled.
+
+Next: design the Windows production runtime identity and authorization
+adapter around positively verified original ownership and job drain, while
+preserving the shared ledger and native qualification gates. Windows sleep,
+actual local inference, a fresh-profile app EXE and publication are untested.
+
 ## Public history review: preliminary only
 
 At `266be80`, the private repository had three branch heads and no tags. The
