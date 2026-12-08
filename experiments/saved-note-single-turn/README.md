@@ -1,0 +1,5 @@
+# Saved-note worker sends the original request once
+
+A sole saved-note task already carries the original request as the current history turn. The worker had excluded approved project-memory tasks from its exact deduplication check, then appended a redundant task copy. The repair reuses that check with the same exact history, task authority, no-dependency, and no-image conditions. The approved reference still wraps the last user turn and is never elevated to system authority. No policy, native admission, or release criteria changed.
+
+[Clean hosted differential](https://github.com/NocturneObscura/Chloq-Current/actions/runs/48097772572/job/147588473681) on source `d10ad7a1bf2a463dc1b678ddde2cddf4c91e037e`: original source fails specifically because the template sees two copies; patched source passes all nine saved-note HTTP tests, reviewed documentation fingerprints and app smoke. Both the template probe and completion receive the earlier rule intact and the original request once. The model transport is synthetic; this tests worker input, not answer quality or real hardware. The separate full Linux result is not certified by this receipt.
