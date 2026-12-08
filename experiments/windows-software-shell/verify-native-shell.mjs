@@ -84,6 +84,13 @@ try {
   assert.equal(ui.status,200); assert.match(await ui.text(),/CHLOQ/);
   const script=await request('/app.js');
   assert.equal(script.status,200); assert.match(script.headers.get('content-type'),/^text\/javascript/);
+  // Fully consume the response before asking the server to close. An unread
+  // response can leave an active socket; a status/header match alone is not a
+  // completed HTTP exchange and must not stand in for checking the payload.
+  const scriptBody=Buffer.from(await script.arrayBuffer());
+  assert.equal(scriptBody.length,80818);
+  assert.equal(createHash('sha256').update(scriptBody).digest('hex'),
+    'b3d522fad6d209f54737f8d419c3740ff1c18a726e23c482ad89be1f87881d6b');
   const privateCloud=await request('/api/orchestrate',{prompt:'Local only',executionMode:'cloud',outboundPermissions:{cloud:false,web:false}});
   assert.equal(privateCloud.status,403);
   assert.equal((await privateCloud.json()).error,'OUTBOUND_CLOUD_DENIED');
@@ -95,7 +102,7 @@ try {
 
   fixture.child.stdin.write('S');
   const ended = await waitClose(fixture);
-  assert.ok(ended, JSON.stringify({phase:'stop-timeout', stdout:fixture.stdout(),stderr:fixture.stderr()}));
+  assert.ok(ended, JSON.stringify({phase:'stop-timeout',exitCode:fixture.child.exitCode,signalCode:fixture.child.signalCode,stdout:fixture.stdout(),stderr:fixture.stderr()}));
   assert.deepEqual(ended,{code:0,signal:null});
   assert.match(fixture.stdout(),/"event":"private_shell_stop","reason":"explicit"/);
   assert.deepEqual(stages(),initial);
