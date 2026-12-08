@@ -1,0 +1,54 @@
+name: Alternate Windows preview and native storage observations
+on:
+  push:
+    branches: [experiment/windows-alt-qualification]
+    paths: [.github/workflows/windows-alt-qualification.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe-storage:
+    if: github.event.before == '504ee78efa92ebe244547b0b80d722e2c0597d3f'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Collect synthetic storage facts without changing app permissions
+        run: node experiments/storage-platform-probe/storage-probe.mjs
+  windows-client-arm-preview:
+    if: github.event.before == '504ee78efa92ebe244547b0b80d722e2c0597d3f'
+    runs-on: windows-11-arm
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: exact-source-private-software-exe
+          run-id: '48010686226'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/preview
+      - name: Verify exact x64 EXE in hosted Windows 11 Arm emulation
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if ($PSVersionTable.PSEdition -cne 'Desktop') { throw 'Requires stock Windows PowerShell' }
+          $architecture=if($env:PROCESSOR_ARCHITEW6432){$env:PROCESSOR_ARCHITEW6432}else{$env:PROCESSOR_ARCHITECTURE}
+          if($architecture -cne 'ARM64'){throw 'Requires Windows Arm host'}
+          $argsForCheck = @{
+            Exe=(Join-Path $env:RUNNER_TEMP 'preview/chloq-private-shell-win-x64-unsigned.exe')
+            Manifest=(Join-Path $env:RUNNER_TEMP 'preview/release-manifest.json')
+            ExpectedExeSha256='02c29efa1217f3cab8335f3e64c159553af97609b79f84dbb2721f3836449cbb'
+            ExpectedManifestSha256='27b379db9580598665125ffe9906e066a79ade30269525bd6596af9707ab6d39'
+            ExpectedFrontendSha256='f38ea66e05aebaa56601a4169c356069f28bd29d360a94bb2158da2af117cef5'
+            ExpectedFrontendBytes=83891
+            ExpectedSourceRevision='a4b8159e87ddae612fd25468b7b42628414bf291'
+          }
+          for($n=1;$n -le 2;$n++){ & .\experiments\windows-software-preview\Verify-ChloqSoftwareShell.ps1 @argsForCheck }
