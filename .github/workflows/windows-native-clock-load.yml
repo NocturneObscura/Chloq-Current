@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: github.event.before == '02258582947a9ffc1b6f2ba991ce6d5dbc2696db'
+    if: github.event.before == 'f8166cdc52747b3d16aa247deb670087d03cde06'
     runs-on: windows-2025
     timeout-minutes: 6
     steps:

@@ -3,12 +3,12 @@
 Build source `win-interrupt-clock.cpp` with the four official Node.js v24.22.3
 Node-API headers from the tagged src directory. Each binary exports N-API module
 registration, dynamically resolves four fixed N-API symbols on the current
-trusted Node process and three fixed clock APIs on Kernel32, and runs no process,
-opens no file, and invokes no power control. API failures throw; do not catch
-them by substituting wall time or the awake-only clock.
+trusted Node process and two optional fixed comparator APIs on Kernel32, and runs no process,
+opens no file, and invokes no power control. Optional comparator APIs can refuse on a host. Never substitute the wall clock
+or an awake-only clock for the required suspend-inclusive source.
 
 - `readSuspendTicks()`: GetTickCount64, scaled to unsigned bigint 100 ns units;
-  suspend-inclusive by Microsoft documentation, with only millisecond-based
+  directly linked; suspend-inclusive by Microsoft documentation, with only millisecond-based
   hardware/system resolution (~10–16 ms typical).
 - `readBiasedPreciseTicks()`: QueryInterruptTimePrecise, a separate diagnostic
   precise biased value in bigint 100 ns units.

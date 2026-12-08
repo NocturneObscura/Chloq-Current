@@ -17,14 +17,12 @@ template<class T> T symbol(HMODULE h, const char* name) {
   return result;
 }
 using PreciseClock=void (WINAPI *)(PULONGLONG);
-using UptimeClock=ULONGLONG (WINAPI *)();
 const HMODULE host=GetModuleHandleW(nullptr);
 const HMODULE kernel=GetModuleHandleW(L"kernel32.dll");
 const auto create_bigint=symbol<decltype(&napi_create_bigint_uint64)>(host,"napi_create_bigint_uint64");
 const auto create_function=symbol<decltype(&napi_create_function)>(host,"napi_create_function");
 const auto set_property=symbol<decltype(&napi_set_named_property)>(host,"napi_set_named_property");
 const auto throw_error=symbol<decltype(&napi_throw_error)>(host,"napi_throw_error");
-const auto uptime=symbol<UptimeClock>(kernel,"GetTickCount64");
 const auto biased_precise=symbol<PreciseClock>(kernel,"QueryInterruptTimePrecise");
 const auto unbiased_precise=symbol<PreciseClock>(kernel,"QueryUnbiasedInterruptTimePrecise");
 
@@ -41,8 +39,7 @@ napi_value ticks(napi_env env,std::uint64_t value) {
 // Windows explicitly documents GetTickCount64 as including suspend. Its
 // real resolution is ~10-16 ms; scaling does not create artificial precision.
 napi_value read_suspend(napi_env env,napi_callback_info) {
-  if(!uptime)return unavailable(env);
-  const auto ms=uptime();
+  const auto ms=::GetTickCount64();
   if(ms>std::numeric_limits<std::uint64_t>::max()/10000U)return unavailable(env);
   return ticks(env,ms*10000U);
 }
