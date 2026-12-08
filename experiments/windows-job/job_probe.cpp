@@ -57,13 +57,13 @@ PROCESS_INFORMATION launch(const std::wstring& args, HANDLE job = nullptr, HANDL
     info.StartupInfo.cb = sizeof(info);
     info.lpAttributeList = attrs.list;
     require(CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, pipe != nullptr,
-                           EXTENDED_STARTUPINFO_PRESENT | (job ? CREATE_SUSPENDED : 0), nullptr,
+                           EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | (job ? CREATE_SUSPENDED : 0), nullptr,
                            nullptr, &info.StartupInfo, &out) != 0, "create suspended owned process");
   } else {
     STARTUPINFOW info{};
     info.cb = sizeof(info);
     require(CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE,
-                           0, nullptr, nullptr, &info, &out) != 0, "create observed process");
+                           CREATE_NO_WINDOW, nullptr, nullptr, &info, &out) != 0, "create observed process");
   }
   return out;
 }
@@ -143,8 +143,14 @@ const char* check_case(HANDLE unrelated, bool resume, unsigned ordinal,
     require(WaitForSingleObject(ready.ptr, 5000) == WAIT_OBJECT_0, "child reached descendant-ready point");
     // The observer keeps the descendant handle, not a PID-based kill target.
     struct JobPids { DWORD assigned; DWORD count; ULONG_PTR ids[4]; } pids{};
-    require(QueryInformationJobObject(job.ptr, JobObjectBasicProcessIdList, &pids, sizeof(pids), nullptr) &&
-            pids.assigned == 2 && pids.count == 2, "job lists exactly child and descendant");
+    require(QueryInformationJobObject(job.ptr, JobObjectBasicProcessIdList, &pids, sizeof(pids), nullptr),
+            "query job member identities");
+    if (pids.assigned != 2 || pids.count != 2)
+      throw std::runtime_error("unexpected job counts assigned=" + std::to_string(pids.assigned) +
+                               " listed=" + std::to_string(pids.count) +
+                               " active=" + std::to_string(active_processes(job.ptr)));
+    require((pids.ids[0] == pi.dwProcessId) != (pids.ids[1] == pi.dwProcessId),
+            "original child appears exactly once in job membership");
     const auto descendant = pids.ids[0] == pi.dwProcessId ? pids.ids[1] : pids.ids[0];
     require(descendant && descendant != pi.dwProcessId, "identify the descendant");
     grandchild.ptr = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
