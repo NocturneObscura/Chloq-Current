@@ -713,6 +713,13 @@ gates; a built preview is never a qualified-beta verdict.
 [backend/hardwareVector.js](backend/hardwareVector.js) and
 [backend/memoryTelemetry.js](backend/memoryTelemetry.js) report measured/unavailable
 values and bounded PSI/paging/zram metadata.
+Telemetry is brand-independent: OS/architecture, logical and schedulable CPU
+counts, aggregate busy/total CPU deltas, host vs effective RAM, and known swap
+and working-volume amounts are surfaced separately from ratios. Units are MiB
+and GiB. CPU-specific Linux driver provenance is required for admission; Windows
+generic ACPI zone readings are diagnostic only and never populate CPU
+temperature. Unavailable data are not zero; GPU/VRAM and unsupported CPU
+sensors are not inferred, and the 8 GiB sandbox is explicitly simulated.
 [backend/cgroupMemory.js](backend/cgroupMemory.js) constrains Linux total and
 available RAM by every visible finite cgroup-v2 ancestor limit and usage counter.
 The effective available value is the smaller of host MemAvailable and visible

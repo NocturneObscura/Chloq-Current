@@ -298,6 +298,7 @@ function escapeHtml(str) {
 // State variables
 let pollingInterval = null;
 let isSandboxMode = false;
+let metricMode = 0, metricsRequested = 0, metricsRendered = 0;
 
 // Initialize app
 window.addEventListener('DOMContentLoaded', () => {
@@ -555,14 +556,20 @@ function startMetricsPolling() {
 }
 
 async function fetchMetrics() {
-  if (isSandboxMode) return; // Do not fetch live metrics if sandbox is active
+  if (isSandboxMode) return;
+  const mode = metricMode, request = ++metricsRequested;
   
   try {
     const response = await fetch('/api/metrics');
     if (!response.ok) throw new Error('Failed to fetch metrics');
     const data = await response.json();
+    if (mode !== metricMode || request <= metricsRendered) return;
+    metricsRendered = request;
     updateMetricsUI(data);
   } catch (err) {
+    if (mode !== metricMode || request <= metricsRendered) return;
+    metricsRendered = request;
+    updateMetricsUI({});
     console.error('Error fetching hardware metrics:', err);
     document.getElementById('system-status-indicator').classList.remove('live');
     document.getElementById('system-status-indicator').innerHTML = '<span class="indicator-dot" style="background-color: var(--text-muted)"></span>Offline';
@@ -579,7 +586,11 @@ function updateMetricsUI(metrics) {
     element.textContent = `${state.toUpperCase()} · ${origin}`;
     element.title = meta?.origin || origin;
   };
-  const sources = metrics.metric_sources || {};
+  const simulated = metrics.simulated === true;
+  const sandboxSource = {status:'simulated',origin:'Sandbox fixture (8 GiB)'};
+  const sources = simulated
+    ? Object.fromEntries(['cpu_usage','cpu_temperature','memory','battery','power'].map(key=>[key,sandboxSource]))
+    : metrics.metric_sources || {};
 
   cpuVal.textContent = show(metrics.cpu_usage_percent, '%');
   cpuBar.style.width = `${metrics.cpu_usage_percent ?? 0}%`;
@@ -608,7 +619,8 @@ function updateMetricsUI(metrics) {
     : null;
   ramVal.textContent = show(ramPressure, '%');
   ramBar.style.width = `${ramPressure ?? 0}%`;
-  ramSubtext.textContent = `Available: ${show(availableRam, ' MB')} / ${show(metrics.ram_total_mb, ' MB')}`;
+  ramSubtext.textContent = `Available: ${knownRam ? show(availableRam, ' MiB') : '—'} / ${knownRam ? show(totalRam, ' MiB') : '—'}`
+    + (knownRam ? ` · ${totalRam-availableRam} MiB occupied` : '');
   sourceLabel(ramSource, sources.memory);
 
   batteryVal.textContent = show(metrics.battery_percent, '%');
@@ -617,11 +629,28 @@ function updateMetricsUI(metrics) {
   sourceVal.textContent = metrics.is_plugged_in === true ? 'AC power' : metrics.is_plugged_in === false ? 'Battery' : 'Unavailable';
   sourceLabel(powerSourceMeta, sources.power);
   observedAt.textContent = metrics.observed_at ? `Updated ${new Date(metrics.observed_at).toLocaleTimeString()}` : 'Timestamp unavailable';
-  loadVal.textContent = Number.isFinite(metrics.load_average_1m) ? `${metrics.load_average_1m} / ${metrics.cpu_logical_cores} cores` : '—';
-  swapVal.textContent = Number.isFinite(metrics.swap_used_mb) ? `${metrics.swap_used_mb} MB` : '—';
-  diskVal.textContent = Number.isFinite(metrics.disk_free_gb) ? `${metrics.disk_free_gb} GB` : '—';
-  
+  const facts = {
+    'device-cpu-val': simulated ? 'Sandbox' : [
+      [metrics.platform === 'win32' ? 'Windows' : metrics.platform === 'linux' ? 'Linux' : metrics.platform === 'darwin' ? 'macOS' : metrics.platform, metrics.architecture].filter(Boolean).join(' '),
+      Number.isFinite(metrics.cpu_logical_cores) ? `${metrics.cpu_logical_cores} logical` : '',
+      Number.isFinite(metrics.cpu_parallelism) ? `${metrics.cpu_parallelism} available` : ''
+    ].filter(Boolean).join(' · ') || '—',
+    'host-ram-val': `${show(metrics.host_ram_available_mb, ' MiB')} / ${show(metrics.host_ram_total_mb, ' MiB')}`,
+    'memory-limit-val': show(metrics.memory_constraints?.limitMb, ' MiB'),
+    'cpu-sample-val': `${show(metrics.cpu_sample?.busy_ms, ' ms')} / ${show(metrics.cpu_sample?.total_ms, ' ms')}`,
+    'thermal-zone-val': Number.isFinite(metrics.windows_thermal_zone_celsius) ? `${metrics.windows_thermal_zone_celsius}°C (not CPU)` : '—'
+  };
+  for (const [id, value] of Object.entries(facts)) document.getElementById(id).textContent = value;
+  loadVal.textContent = show(metrics.load_average_1m);
+  swapVal.textContent = `${show(metrics.swap_used_mb, ' MiB')} / ${show(metrics.swap_total_mb, ' MiB')}`;
+  diskVal.textContent = `${show(metrics.disk_free_gb, ' GiB')} / ${show(metrics.disk_total_gb, ' GiB')}`;
+
   const statusIndicator = document.getElementById('system-status-indicator');
+  if (simulated) {
+    statusIndicator.className = 'status-indicator';
+    statusIndicator.textContent = 'Simulation · 8 GiB fixture, not this device';
+    return;
+  }
   const states = Object.values(sources).map(item => item.status);
   const measured = states.filter(state => state === 'measured').length;
   const unavailable = states.filter(state => state === 'unavailable').length;
@@ -636,6 +665,7 @@ function setupSandboxListeners() {
   // Sandbox Toggle Switch
   sandboxToggle.addEventListener('change', () => {
     isSandboxMode = sandboxToggle.checked;
+    metricMode++;
     
     if (isSandboxMode) {
       // Toggle labels
@@ -708,10 +738,11 @@ function setupSandboxListeners() {
 // Update the gauges directly in Sandbox mode
 function updateMetricsFromSliders() {
   const simulatedMetrics = {
+    simulated:true,
     cpu_usage_percent: parseInt(sbCpu.value, 10),
     cpu_temp_celsius: parseInt(sbTemp.value, 10),
     ram_free_mb: parseInt(sbRam.value, 10),
-    ram_total_mb: 8192, // Fixed standard total memory
+    ram_total_mb: 8192, // Fixed sandbox example, never live device memory.
     battery_percent: parseInt(sbBattery.value, 10),
     is_plugged_in: sbPlugged.checked
   };

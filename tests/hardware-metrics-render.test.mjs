@@ -29,3 +29,59 @@ test('unavailable live RAM clears an earlier gauge without inventing a percentag
   vm.runInContext('updateMetricsUI({ram_available_mb: 0, ram_total_mb: 1000, ram_used_percent: 100})', context);
   assert.equal(element('ram-bar').style.width, '100%');
 });
+
+test('absolute host, effective and device figures do not disappear behind percentages', () => {
+  const elements = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {style: {}, addEventListener() {}});
+    return elements.get(id);
+  };
+  const context = vm.createContext({
+    document: {getElementById: element, querySelector: () => null},
+    window: {addEventListener() {}},
+  });
+  vm.runInContext(fs.readFileSync(new URL('../frontend/app.js', import.meta.url), 'utf8'), context);
+  vm.runInContext(`updateMetricsUI({platform:'win32',architecture:'arm64',cpu_logical_cores:12,cpu_parallelism:8,
+    ram_available_mb:3072,ram_total_mb:8192,host_ram_total_mb:32768,host_ram_available_mb:16384,
+    memory_constraints:{limitMb:8192},load_average_1m:null,swap_used_mb:0,swap_total_mb:0,disk_free_gb:40,disk_total_gb:80,
+    windows_thermal_zone_celsius:41.3})`, context);
+  assert.match(element('ram-subtext').textContent,/5120 MiB occupied/);
+  assert.match(element('host-ram-val').textContent,/16384 MiB \/ 32768 MiB/);
+  assert.match(element('memory-limit-val').textContent,/8192 MiB/);
+  assert.match(element('device-cpu-val').textContent,/arm64.*12 logical.*8 available/);
+  assert.equal(element('load-val').textContent,'—');
+  assert.equal(element('swap-val').textContent,'0 MiB / 0 MiB');
+  assert.equal(element('disk-val').textContent,'40 GiB / 80 GiB');
+  assert.equal(element('temp-val').textContent,'—');
+  assert.equal(element('thermal-zone-val').textContent,'41.3°C (not CPU)');
+  vm.runInContext(`updateMetricsUI({host_ram_available_mb:16384,host_ram_total_mb:32768,
+    metric_sources:{memory:{status:'unavailable'}}})`, context);
+  assert.equal(element('ram-val').textContent,'—');
+  assert.match(element('host-ram-val').textContent,/16384 MiB \/ 32768 MiB/);
+  assert.equal(element('thermal-zone-val').textContent,'—');
+});
+
+test('a late live request cannot overwrite an active sandbox fixture', async () => {
+  const elements = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {style: {}, addEventListener() {}});
+    return elements.get(id);
+  };
+  let resolve;
+  const response = new Promise(done => { resolve = done; });
+  const context = vm.createContext({
+    document: {getElementById: element, querySelector: () => null},
+    window: {addEventListener() {}},
+    fetch: () => response
+  });
+  vm.runInContext(fs.readFileSync(new URL('../frontend/app.js', import.meta.url), 'utf8'), context);
+  const pending = vm.runInContext('fetchMetrics()', context);
+  vm.runInContext(`isSandboxMode=true; metricMode++;
+     updateMetricsUI({simulated:true,ram_available_mb:4096,ram_total_mb:8192,cpu_usage_percent:15})`, context);
+  resolve({ok:true,json:async()=>({cpu_usage_percent:99,ram_available_mb:65536,ram_total_mb:65536})});
+  await pending;
+  assert.equal(element('cpu-val').textContent,'15%');
+  assert.match(element('ram-source').textContent,/^SIMULATED/);
+  assert.match(element('system-status-indicator').textContent,/not this device/);
+  assert.equal(element('host-ram-val').textContent,'— / —');
+});

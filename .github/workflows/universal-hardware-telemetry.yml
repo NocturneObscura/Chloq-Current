@@ -1,0 +1,29 @@
+name: Cross-platform hardware telemetry
+on:
+  push:
+    branches: [experiment/universal-hardware-telemetry]
+    paths:
+      - 'backend/hardwareVector.js'
+      - 'frontend/app.js'
+      - 'tests/universal-hardware-telemetry.test.mjs'
+      - '.github/workflows/universal-hardware-telemetry.yml'
+permissions:
+  contents: read
+jobs:
+  telemetry:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Identify the Node and operating-system architecture
+        run: node -p "JSON.stringify({platform:process.platform,architecture:process.arch})"
+      - name: Verify live and simulated telemetry without starting a model
+        run: node --test tests/universal-hardware-telemetry.test.mjs tests/hardware-metrics-render.test.mjs tests/device-model-capabilities.test.mjs tests/metric-missing.test.mjs
+      - name: Verify hardware evidence and source provenance
+        run: node test_hardware_metrics.mjs

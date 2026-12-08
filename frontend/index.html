@@ -182,7 +182,7 @@
           <div class="metric-card">
             <div class="metric-header">
               <span>CPU Load</span>
-              <span class="metric-val" id="cpu-val">0%</span>
+              <span class="metric-val" id="cpu-val">—</span>
             </div>
             <div class="progress-bar-container">
               <div class="progress-bar" id="cpu-bar" style="width: 0%"></div>
@@ -193,7 +193,7 @@
           <div class="metric-card">
             <div class="metric-header">
               <span>CPU Temperature</span>
-              <span class="metric-val" id="temp-val">0°C</span>
+              <span class="metric-val" id="temp-val">—</span>
             </div>
             <div class="progress-bar-container">
               <div class="progress-bar" id="temp-bar" style="width: 0%"></div>
@@ -203,8 +203,8 @@
 
           <div class="metric-card">
             <div class="metric-header">
-              <span>Memory Pressure</span>
-              <span class="metric-val" id="ram-val">0%</span>
+              <span>RAM occupancy</span>
+              <span class="metric-val" id="ram-val">—</span>
             </div>
             <div class="progress-bar-container">
               <div class="progress-bar" id="ram-bar" style="width: 0%"></div>
@@ -216,7 +216,7 @@
           <div class="metric-card">
             <div class="metric-header">
               <span>Battery Level</span>
-              <span class="metric-val" id="battery-val">0%</span>
+              <span class="metric-val" id="battery-val">—</span>
             </div>
             <div class="progress-bar-container">
               <div class="progress-bar" id="battery-bar" style="width: 0%"></div>
@@ -236,8 +236,14 @@
         </div>
         <div class="fact-strip">
           <div><span>1m load</span><strong id="load-val">—</strong></div>
-          <div><span>Swap used</span><strong id="swap-val">—</strong></div>
-          <div><span>Disk free</span><strong id="disk-val">—</strong></div>
+          <div><span>Swap used / total</span><strong id="swap-val">—</strong></div>
+          <div><span>CHLOQ volume free / total</span><strong id="disk-val">—</strong></div>
+          <div><span>CPU &amp; system</span><strong id="device-cpu-val">—</strong></div>
+          <div><span>Host RAM available / total</span><strong id="host-ram-val">—</strong></div>
+          <div><span>Process-group RAM cap</span><strong id="memory-limit-val">—</strong></div>
+          <div><span>CPU busy / total (sample)</span><strong id="cpu-sample-val">—</strong></div>
+          <div><span>Generic Windows thermal zone</span><strong id="thermal-zone-val">—</strong></div>
+          <div><span>GPU / VRAM</span><strong>Not measured</strong></div>
         </div>
       </section>
 
