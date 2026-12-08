@@ -1,0 +1,21 @@
+name: Explicit quantity rule contract
+on:
+  push:
+    branches: [experiment/typed-quantity-rule-dec8]
+    paths: [.github/workflows/typed-quantity-local-http.yml]
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact rule and approved-note loopback behavior
+        run: |
+          node --version
+          npm run docs:check
+          node --test tests/project-memory-http.test.mjs tests/typed-mass-snapshot.test.mjs tests/typed-quantity-policy.test.mjs
+          npm run check:web

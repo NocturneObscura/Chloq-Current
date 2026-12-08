@@ -9,9 +9,9 @@ import http from 'node:http';
 const projectId='harbor-demo';
 const note=text=>({text,approved:true,source:{label:'Fictional public brief',reference:'fixture:harbor',excerpt:text}});
 const base={projectId,enabled:true,privateMode:false};
-async function app(temporary,{typed=false}={}) {
+async function app(temporary,{typed=false,quantity=false}={}) {
   const child=spawn(process.execPath,['backend/server.js'],{env:{...process.env,CHLOQ_HOST:'127.0.0.1',CHLOQ_PORT:'0',
-    CHLOQ_ARCHITECTURE_V2:'0',CHLOQ_EXPERIMENT_TYPED_MASS_FILTER:typed?'1':'0',CHLOQ_KEYSTORE_DIR:path.join(temporary,'keys'),CHLOQ_PROJECT_MEMORY_DIR:path.join(temporary,'records')},stdio:['ignore','pipe','pipe']});
+    CHLOQ_ARCHITECTURE_V2:'0',CHLOQ_EXPERIMENT_TYPED_MASS_FILTER:typed?'1':'0',CHLOQ_EXPERIMENT_TYPED_QUANTITY_FILTER:quantity?'1':'0',CHLOQ_KEYSTORE_DIR:path.join(temporary,'keys'),CHLOQ_PROJECT_MEMORY_DIR:path.join(temporary,'records')},stdio:['ignore','pipe','pipe']});
   const endpoint=await new Promise((resolve,reject)=>{
     let output='';const timer=setTimeout(()=>reject(Error('MEMORY_APP_STARTUP_TIMEOUT')),10000);
     child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/localhost:(\d+)/);if(match){clearTimeout(timer);resolve('http://127.0.0.1:'+match[1]);}});
@@ -162,4 +162,53 @@ test('typed HTTP route applies both strict limits from the current stored approv
   const inclusiveResult=await post(server.endpoint,'filter-mass',{...input,projectMemory:{...input.projectMemory,revision:inclusive.revision}});
   assert.equal(inclusiveResult.status,200,JSON.stringify(inclusiveResult.body));
   assert.deepEqual(inclusiveResult.body.names,['Kestrel','Swift']);
+});
+
+test('quantity route is off by default and has the same pre-storage privacy rules',async t=>{
+  const dir=temporary(t);
+  const off=await app(dir,{typed:true});t.after(()=>off.stop());
+  assert.equal((await post(off.endpoint,'filter-quantity',{})).status,404);
+  const server=await app(dir,{quantity:true});t.after(()=>server.stop());
+  const result=await post(server.endpoint,'filter-quantity',{privateMode:true});
+  assert.deepEqual(result.body,{ok:false,error:'MEMORY_PRIVATE_FORBIDDEN'});
+  assert.equal(result.status,403);
+  const outbound=await post(server.endpoint,'filter-quantity',{
+    projectMemory:{},rowNoteId:'x',ruleNoteId:'y',outboundPermissions:{web:true,cloud:false}});
+  assert.equal(outbound.status,403);
+  assert.equal(outbound.body.error,'MEMORY_OUTBOUND_FORBIDDEN');
+  assert.equal(fs.existsSync(path.join(dir,'records')),false);
+});
+
+test('quantity HTTP route applies current explicit rules and refuses a conflict without leaking rows',async t=>{
+  const dir=temporary(t),server=await app(dir,{quantity:true});t.after(()=>server.stop());
+  const stored=async (data,expectedRevision,id)=>{
+    const result=await post(server.endpoint,'save',{...base,expectedRevision,note:{...note(JSON.stringify(data)),...(id?{id}:{})}});
+    assert.equal(result.status,200,JSON.stringify(result.body));return result.body.project;
+  };
+  const first=await stored({kind:'quantity-rows-v1',unit:'days',rows:[
+    {id:'A1',value:20,tags:[]},{id:'A2',value:14,tags:['opened']},{id:'A3',value:21,tags:[]},{id:'A4',value:19,tags:[]}
+  ]},null);
+  const rowNoteId=first.notes[0].id;
+  const upper=inclusive=>({lower:null,upper:{value:20,inclusive},excludeTags:['opened']});
+  const policy=rules=>({kind:'quantity-policy-v1',unit:'days',rules});
+  const original=await stored(policy([upper(false)]),first.revision);
+  const ruleNoteId=original.notes.find(n=>n.id!==rowNoteId).id;
+  const input=revision=>({projectMemory:{enabled:true,projectId,revision,noteIds:[rowNoteId,ruleNoteId]},
+    rowNoteId,ruleNoteId,outboundPermissions:{web:false,cloud:false}});
+  const run=rev=>post(server.endpoint,'filter-quantity',input(rev));
+  const before=await run(original.revision);
+  assert.equal(before.status,200,JSON.stringify(before.body));
+  assert.deepEqual(before.body.ids,['A4']);
+  assert.equal(before.body.llm_inference,false);
+  assert.equal(before.headers.get('cache-control'),'no-store');
+  assert.equal(before.body.project_memory.revision,original.revision);
+  const current=await stored(policy([upper(true)]),original.revision,ruleNoteId);
+  const stale=await run(original.revision);
+  assert.equal(stale.status,409);assert.deepEqual(stale.body,{ok:false,error:'MEMORY_SNAPSHOT_STALE'});
+  const after=await run(current.revision);
+  assert.equal(after.status,200,JSON.stringify(after.body));
+  assert.deepEqual(after.body.ids,['A1','A4']);
+  const conflict=await stored(policy([upper(true),upper(false)]),current.revision,ruleNoteId);
+  const refused=await run(conflict.revision);
+  assert.equal(refused.status,400);assert.deepEqual(refused.body,{ok:false,error:'TYPED_RULE_CONFLICT'});
 });

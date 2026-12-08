@@ -1350,3 +1350,11 @@ threshold still refuse task rewriting. Unknown model capability, outbound
 permissions, private execution, hardware admission and owned-process cleanup
 remain independent gates. Diagnostic b12342 model runs do not promote a held
 production runtime or establish Windows or physical-laptop acceptance.
+
+### Private typed-quantity note experiment
+
+The default-off [explicit quantity path](backend/typedQuantityExperiment.js)
+shares the typed-note route's existing Local Only, snapshot and approval boundary.
+It applies integer bounds and tag exclusions without inference, refusing
+incompatible units or conflicting equal-authority rules. It does not interpret
+prose or affect production routing. See the [experimental contract](experiments/typed-quantity-rule/README.md).

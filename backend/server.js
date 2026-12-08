@@ -59,7 +59,8 @@ const getMemoryStore=()=>memoryStore??=createProjectMemoryStore({onMutation:even
 const memorySnapshots=createProjectMemorySnapshots({getStore:getMemoryStore});
 const executeMemoryCommand=createProjectMemoryCommands({getStore:getMemoryStore});
 const typedMassExperimentEnabled=process.env.CHLOQ_EXPERIMENT_TYPED_MASS_FILTER==='1';
-async function executeTypedMassExperiment(payload,signal,publish) {
+const typedQuantityExperimentEnabled=process.env.CHLOQ_EXPERIMENT_TYPED_QUANTITY_FILTER==='1';
+async function executeTypedNoteExperiment(payload,signal,publish,quantity=false) {
   const invalid=()=>new MemoryCommandError('MEMORY_REQUEST_INVALID');
   if(!payload||typeof payload!=='object'||Array.isArray(payload))throw invalid();
   try{if(resolvePrivacy(payload))throw new MemoryCommandError('MEMORY_PRIVATE_FORBIDDEN');}
@@ -75,16 +76,19 @@ async function executeTypedMassExperiment(payload,signal,publish) {
   if(selection.noteIds.length!==2||rowNoteId===ruleNoteId||
     ![rowNoteId,ruleNoteId].every(id=>selection.noteIds.includes(id)))throw invalid();
   assertRequestBudget(signal);
+  const run=quantity?(await import('./typedQuantityExperiment.js')).runSelectedQuantityFilter:runSelectedMassFilter;
+  assertRequestBudget(signal);
   const authority=interactions.create(requestBudgetClock(signal),{privateMode:false,outboundPermissions:permission});
   const cancel=()=>authority.cancel();
   signal.addEventListener('abort',cancel,{once:true});
   try {
     assertRequestBudget(signal);
     await memorySnapshots.createForInteraction({selection,authority});
-    const result=runSelectedMassFilter({snapshots:memorySnapshots,authority,rowNoteId,ruleNoteId});
+    const result=run({snapshots:memorySnapshots,authority,rowNoteId,ruleNoteId});
     if(result.status!=='answered')return publish({ok:false,error:result.code});
     assertRequestBudget(signal);
-    publish({ok:true,names:result.names,llm_inference:false,execution_kind:'deterministic_typed_mass_filter',
+    publish({ok:true,...(quantity?{ids:result.ids}:{names:result.names}),llm_inference:false,
+      execution_kind:quantity?'deterministic_typed_quantity_filter':'deterministic_typed_mass_filter',
       project_memory:memorySnapshots.describeForInteraction(authority)});
   } finally {
     signal.removeEventListener('abort',cancel);
@@ -189,8 +193,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if(memoryPath) {
-    const match=/^\/api\/project-memory\/(catalog|list|save|delete|disable|filter-mass)$/.exec(req.url);
-    if(!match||(match[1]==='filter-mass'&&!typedMassExperimentEnabled)) {res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'MEMORY_ROUTE_NOT_FOUND'}));return;}
+    const match=/^\/api\/project-memory\/(catalog|list|save|delete|disable|filter-mass|filter-quantity)$/.exec(req.url);
+    if(!match||(match[1]==='filter-mass'&&!typedMassExperimentEnabled)||
+      (match[1]==='filter-quantity'&&!typedQuantityExperimentEnabled)) {res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'MEMORY_ROUTE_NOT_FOUND'}));return;}
     if(req.method!=='POST') {res.writeHead(405,{'Content-Type':'application/json',Allow:'POST'});res.end(JSON.stringify({ok:false,error:'MEMORY_METHOD_NOT_ALLOWED'}));return;}
     const cancellation=executionRequestCancellation(req,res,{timeoutMs:requestBudgetMs});const chunks=[];
     req.on('data',chunk=>{if(!res.headersSent&&receivedBytes<=8192)chunks.push(chunk);});
@@ -206,7 +211,8 @@ const server = http.createServer(async (req, res) => {
           if(res.writableEnded||res.destroyed)return;
           res.writeHead(result.ok===false?400:200,{'Content-Type':'application/json'});res.end(JSON.stringify(result));
         };
-        if(match[1]==='filter-mass')await executeTypedMassExperiment(payload,cancellation,reply);
+        if(match[1]==='filter-mass'||match[1]==='filter-quantity')
+          await executeTypedNoteExperiment(payload,cancellation,reply,match[1]==='filter-quantity');
         else reply(await executeMemoryCommand(match[1],payload));
       } catch(error) {
         if(res.writableEnded||res.destroyed)return;
