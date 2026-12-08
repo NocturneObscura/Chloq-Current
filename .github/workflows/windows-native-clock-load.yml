@@ -1,0 +1,58 @@
+name: Verify read-only Windows interrupt clock on x64
+on:
+  push:
+    branches: [experiment/windows-native-clock-load]
+    paths: [.github/workflows/windows-native-clock-load.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '79f5b49f724281ed5dd39b7d309cbcf8639655b1'
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify pinned Node executable and Node-API headers
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $dir=Join-Path $env:RUNNER_TEMP 'chloq-clock-pinned'
+          if(Test-Path -LiteralPath $dir){throw 'Clock input destination already exists'}
+          $null=New-Item -ItemType Directory -Path $dir
+          $include=Join-Path $dir 'include'
+          $null=New-Item -ItemType Directory -Path $include
+          $pins=[ordered]@{
+            'js_native_api.h'='82d3708ce120f8000ec34d72e1aa70b0d7d8a43027986293681374a71b2cb840'
+            'js_native_api_types.h'='4f19cb90d240765cc0961d92a1ee20f65fdc50db7de1ab0a5cb6bc227224e1a0'
+            'node_api.h'='2d4560831e525b47b060ec8a0864ab73993df9e20215ce9f0fe7b24cd31af32a'
+            'node_api_types.h'='a25356630d3058f0a0c8937d9f297e9471e037fda58c2696d8a505c2bd99cb00'
+          }
+          foreach($name in $pins.Keys){
+            $file=Join-Path $include $name
+            Invoke-WebRequest -UseBasicParsing -Uri ("https://raw.githubusercontent.com/nodejs/node/v24.22.3/src/"+$name) -OutFile $file
+            if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -cne $pins[$name]){throw 'Header hash mismatch'}
+          }
+          $zip=Join-Path $dir 'node.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip' -OutFile $zip
+          if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f'){throw 'Node ZIP hash mismatch'}
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          $node=Join-Path $dir 'node-v24.22.3-win-x64/node.exe'
+          if((Get-FileHash -LiteralPath $node -Algorithm SHA256).Hash.ToLowerInvariant() -cne '86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6'){throw 'Node PE hash mismatch'}
+      - name: Build the inert Windows clock addon
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSPATH=%%i"
+          if not defined VSPATH exit /b 2
+          call "%VSPATH%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 2
+          cd /d "%GITHUB_WORKSPACE%\experiments\windows-native-clock-binding"
+          cl /nologo /LD /MT /std:c++20 /W4 /WX /EHsc /DNAPI_VERSION=8 /D_WIN32_WINNT=0x0A00 /I"%RUNNER_TEMP%\chloq-clock-pinned\include" win-interrupt-clock.cpp /link /OUT:win-interrupt-clock.node || exit /b 2
+      - name: Verify the actual clock advances and expires a diagnostic deadline
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $node=Join-Path $env:RUNNER_TEMP 'chloq-clock-pinned/node-v24.22.3-win-x64/node.exe'
+          & $node 'experiments/windows-native-clock-binding/check-native-clock-ci.mjs'
+          exit $LASTEXITCODE
