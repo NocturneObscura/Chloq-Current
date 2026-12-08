@@ -77,6 +77,29 @@ experiments just because tests are green.
   measure the same model and questions through the actual native app on
   a host that meets unchanged hardware and process-ownership requirements.
 
+## Native Windows receipts (Dec 8, 2026 IST)
+
+- [Windows owner-death run 47985177256](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47985177256)
+  at `7b1b1e8` used Windows Server 2025 and passed both exact receipts:
+  explicit close (before resume, running descendants, retry and unrelated
+  canary) and forced controller exit (suspended child and running tree,
+  retry and unrelated canary). This qualifies the separate inert fixture
+  for these scenarios, not integration with model startup or Windows sleep.
+- [Windows app launcher run 47985494771](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47985494771)
+  at `fb3ed52` started the real opt-in preview launcher on Windows Server
+  2025, served local assets, refused a disallowed cloud request and confirmed
+  the owned Node process exited. It tested neither a model nor an app EXE.
+- [Linux-hosted readiness run 47985669268](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47985669268)
+  at `e1f3246` executed the real read-only preflight with zero model calls.
+  It observed available RAM, but no CPU temperature and missing required
+  cgroup files. That hosted runner does not close the real-model gate;
+  do not supply invented telemetry or use a diagnostic runtime to pass it.
+
+The old queued attempts were not restarted. Use the Windows receipts to
+inform app-owned process integration and consumer Windows qualification;
+do not treat the preview as packaged Windows inference or clear the
+publication gate based on fixture output.
+
 ## Public history review: preliminary only
 
 At `266be80`, the private repository had three branch heads and no tags. The
