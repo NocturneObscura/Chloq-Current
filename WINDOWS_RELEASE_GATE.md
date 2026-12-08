@@ -35,10 +35,16 @@ Before shipping:
   on `9ee89f8` after fixing CRLF checkout drift. That run checked source documentation,
   app startup, loopback, Local Only deterministic greeting, malformed-request
   refusal, and owned Node server exit. It did not start a native inference worker.
-- The Linux VM passed the changed RAM-display and cgroup regression tests and
-  the startup smoke. Its full software suite was not green: many storage tests
-  intentionally refused the VM's Git-marked temp ancestors. No storage guard was
-  disabled. [Clean-checkout Linux workflow](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899570657).
+- Linux VM, Dec 8, 2026 (IST): on exact source commit
+  `77cfa0d05330796421aa89c16e8fe9d5f7707f22`, Node v24.22.3, `npm test`
+  exited 0 (final Node suite: 1,278 passed; zero failed or skipped).
+  `node scripts/smoke_app.mjs` also passed: source startup, UI assets,
+  cloud denial and graceful Node exit. The verified Git checkout and a
+  disposable profile with Git-free temp ancestors were required; earlier
+  non-isolated runs failed. No storage guard or test assertion was changed.
+  This verifies Linux software, not native inference or the Windows executable.
+  The [separate GitHub-hosted Linux run](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899570657)
+  was still queued when checked.
 - [Experimental Windows process probe](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47899701764)
   is separate from the app. Treat its outcome as OS-mechanics evidence only.
 
