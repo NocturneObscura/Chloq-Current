@@ -1,0 +1,39 @@
+name: CHLOQ combined candidate physical preflight
+on:
+  push:
+    branches: [experiment/combined-private-candidate-dec8]
+    paths: [.github/workflows/combined-private-preflight.yml]
+permissions:
+  contents: read
+jobs:
+  no-sensor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e7c1f5032ec0b327ee01a92699a85439585c0a81
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 086e305aa61a3730368dce36b68794a99387ea4a
+          path: checked-kit
+          persist-credentials: false
+      - name: Verify pinned package and genuine runner preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-preflight.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          node scripts/build_local_release.mjs --out "$work/build"
+          kit="checked-kit/experiments/combined-private-candidate/validate.mjs"
+          archive="$work/build/chloq-local-preview.tar.gz"
+          node "$kit" "$archive" | tee "$work/preflight.json"
+          node -e 'const j=require(process.argv[1]); if(j.source!==process.argv[2]||!j.archiveVerified||j.appStarted||j.releaseGate!=="not_certified")process.exit(1)' "$work/preflight.json" "e7c1f5032ec0b327ee01a92699a85439585c0a81"
+          cp "$archive" "$work/changed.tar.gz"
+          printf 'changed' >> "$work/changed.tar.gz"
+          if node "$kit" "$work/changed.tar.gz" >"$work/changed.json" 2>&1; then
+            echo "Changed archive was accepted"; exit 1
+          fi
+          grep -q 'ARCHIVE_SHA256_MISMATCH' "$work/changed.json"
+          echo "Altered archive correctly refused before extraction"
