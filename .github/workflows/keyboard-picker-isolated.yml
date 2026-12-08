@@ -1,0 +1,24 @@
+name: Verify keyboard picker separately for each key and viewport
+on:
+  push:
+    branches: [experiment/keyboard-picker-isolated]
+    paths: [.github/workflows/keyboard-picker-isolated.yml]
+permissions:
+  contents: read
+jobs:
+  verify-keyboard:
+    if: github.event.before == '8979a7231698de290f3728a5b753e355537f7e91'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify all four keyboard cases independently in local Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHLOQ_CHROME="$(command -v google-chrome)"
+          python3 -m venv "$RUNNER_TEMP/chloq-playwright"
+          "$RUNNER_TEMP/chloq-playwright/bin/pip" install --disable-pip-version-check playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5
+          "$RUNNER_TEMP/chloq-playwright/bin/python" experiments/keyboard-smoke/check.py
