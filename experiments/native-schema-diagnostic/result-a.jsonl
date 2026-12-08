@@ -1,0 +1,7 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"isolated_standalone_native_diagnostic","thermalValidation":false,"appAcceptance":false,"startupMs":3402,"context":4096,"fixtureSha256":"7d16562d2db8e9e51a0fb15c6bedb9c9b3ba8ad23aa07cfa2b829af72fe0f74e","intendedPairs":3,"outputFormat":"json_object_vs_schema","cache":"q4_0"}
+{"id":"original-12kg","direct":{"value":{"answer":"Swift"},"format":"json","ms":6723,"finish":"stop","generatedTokens":14,"promptTokens":137,"exact":false},"schema":{"value":{"answer":"Swift"},"format":"json","ms":6650,"finish":"stop","generatedTokens":14,"promptTokens":137,"exact":false}}
+{"id":"schedule-exclusion","schema":{"value":{"status":"ok","ids":["N2","N4"]},"format":"json","ms":11592,"finish":"stop","generatedTokens":28,"promptTokens":200,"exact":false},"direct":{"value":{"status":"ok","ids":[2,4,5]},"format":"json","ms":11002,"finish":"stop","generatedTokens":27,"promptTokens":200,"exact":false}}
+{"id":"multi-returns-partial","direct":{"error":"TimeoutError"},"schema":{"value":{"status":"ok","ids":["A1","A2","A3"]},"format":"json","ms":12201,"finish":"stop","generatedTokens":37,"promptTokens":183,"exact":false}}
+{"intendedPairs":3,"pairedCount":3,"sampledPeakRssKiB":3372376,"directExact":0,"schemaExact":0}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}

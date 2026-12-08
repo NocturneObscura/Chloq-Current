@@ -1,0 +1,7 @@
+ISOLATION_OK: separate namespace, lo only, non-loopback unreachable, affinity=[0, 1]
+{"scope":"isolated_standalone_native_diagnostic","thermalValidation":false,"appAcceptance":false,"startupMs":3002,"context":4096,"fixtureSha256":"35376265f69c2e4a901bd107a7ddd42ad13861c2b7bcb06162a7854486437a6e","intendedPairs":3,"outputFormat":"json_object_vs_schema","cache":"q4_0"}
+{"id":"lab-inclusive","direct":{"value":{"status":"ok","ids":[2,5,6]},"format":"json","ms":10570,"finish":"stop","generatedTokens":27,"promptTokens":200,"exact":false},"schema":{"value":{"status":"ok","ids":["V2","V3","V4","V5"]},"format":"json","ms":13179,"finish":"stop","generatedTokens":36,"promptTokens":200,"exact":true}}
+{"id":"stock-reversed","schema":{"value":{"status":"ok","ids":["T4","T3","T2","T1"]},"format":"json","ms":13594,"finish":"stop","generatedTokens":34,"promptTokens":237,"exact":false},"direct":{"value":{"status":"ok","ids":["T4","T3","T2","T1"]},"format":"json","ms":13236,"finish":"stop","generatedTokens":34,"promptTokens":237,"exact":false}}
+{"id":"multi-equal-conflict","direct":{"value":{"status":"conflict","ids":[]},"format":"json","ms":9144,"finish":"stop","generatedTokens":20,"promptTokens":184,"exact":true},"schema":{"value":{"status":"conflict","ids":[]},"format":"json","ms":8773,"finish":"stop","generatedTokens":20,"promptTokens":184,"exact":true}}
+{"intendedPairs":3,"pairedCount":3,"sampledPeakRssKiB":3362820,"directExact":1,"schemaExact":2}
+{"ownedGroupExit":{"code":0,"signal":null},"remainingGroup":false}

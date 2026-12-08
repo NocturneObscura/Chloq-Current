@@ -1,0 +1,1 @@
+[{"id":"isolation-canary","prompt":"Respond exactly with JSON keys status and ids. Set status to ok and ids to an empty array.","expected":{"status":"ok","ids":[]}}]
