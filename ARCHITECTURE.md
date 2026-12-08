@@ -458,6 +458,10 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 ## HTTP and frontend contracts
 
+The first approved local-only note selection preserves unsent text, not images
+or previous conversation context. Switching or clearing existing notes,
+changing privacy, and nested resets do not carry that draft into a new scope.
+
 If model status cannot be observed during a filesystem change, `GET /api/models`
 returns a retryable `503 MODEL_STATUS_UNAVAILABLE` without exposing the failed
 path or stopping the application. A retry reads fresh status. Successful model

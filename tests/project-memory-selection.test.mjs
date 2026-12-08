@@ -8,7 +8,7 @@ const project={projectId:'harbor-demo',enabled:true,revision:rev,notes:[note(2),
 const sizing={maxContextBytes:1024,baseBytes:200,notes:project.notes.map(n=>({id:n.id,bytes:300}))};
 
 test('explicit whole-note selection retains only metadata, copies state and never calls a transport',()=>{
-  const changes=[],selection=createProjectMemorySelection({onChange:value=>changes.push(value)});
+  const changes=[],transitions=[],selection=createProjectMemorySelection({onChange:(value,transition)=>{changes.push(value);transitions.push(transition);}});
   assert.equal(selection.snapshot().selection,null);assert.equal(changes.length,0);
   assert.equal(selection.select(project,sizing,project.notes[0].id,true),true);
   const state=selection.snapshot();assert.deepEqual(state.selection,{enabled:true,projectId:project.projectId,revision:rev,noteIds:[project.notes[0].id]});
@@ -18,6 +18,7 @@ test('explicit whole-note selection retains only metadata, copies state and neve
   assert.equal(selection.select(project,sizing,project.notes[1].id,true),true);assert.equal(selection.snapshot().contextBytes,801);
   assert.equal(selection.select(project,sizing,project.notes[0].id,false),true);assert.deepEqual(selection.snapshot().selection.noteIds,[project.notes[1].id]);
   assert.equal(selection.select(project,sizing,project.notes[1].id,false),true);assert.equal(selection.snapshot().selection,null);
+  assert.deepEqual(transitions.map(value=>value.enteredLocalReference),[true,false,false,false]);
 });
 
 test('whole-note overflow and missing sizing refuse visibly without truncating or silently dropping prior selection',()=>{

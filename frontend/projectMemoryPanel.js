@@ -34,8 +34,8 @@ if(panel) {
   const assertedHash=element('memory-source-asserted-hash');
   const selectionBadge=element('memory-selection-badge'),selectionText=element('memory-selection-text');
   const selectionStatus=element('memory-selection-status'),clearSelection=element('memory-selection-clear');
-  const selection=createProjectMemorySelection({onChange:()=>{
-    window.chloqMemorySelectionChanged?.();renderSelection();
+  const selection=createProjectMemorySelection({onChange:(_snapshot,transition)=>{
+    window.chloqMemorySelectionChanged?.(transition);renderSelection();
   }});
   window.getProjectMemorySelection=()=>selection.snapshot();
   function renderSelection() {

@@ -195,7 +195,8 @@ export function createProjectMemorySelection({onChange=()=>{}}={}) {
   let state={selection:null,sourceIds:[],contextBytes:0,error:null};
   function commit(next) {
     const changed=JSON.stringify(state.selection)!==JSON.stringify(next.selection);
-    state=next;if(changed)onChange(copy(state));return true;
+    const enteredLocalReference=state.selection===null&&next.selection!==null;
+    state=next;if(changed)onChange(copy(state),{enteredLocalReference});return true;
   }
   const clear=()=>commit({selection:null,sourceIds:[],contextBytes:0,error:null});
   const invalid=error=>{state.error=error;return false;};

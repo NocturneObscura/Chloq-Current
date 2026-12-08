@@ -97,7 +97,9 @@ function stopActiveRequest() {
   appendMessage('assistant','Cancellation requested. This unfinished request was not added to conversation memory. Earlier messages and your current draft are kept; work already sent may still finish.');
   return true;
 }
+let conversationResetEpoch=0;
 function resetConversation() {
+  conversationResetEpoch++;
   window.chloqSearchSources?.reset(); // Revoke before abort callbacks or late responses.
   const old=activeConversationRun;
   if(old){old.active=false;old.controller?.abort();cancelConversationInteraction(old);}
@@ -108,8 +110,19 @@ function resetConversation() {
   cancelImageRead();pendingImageData=null;sentImageData=null;imageUploadInput.value='';
   document.querySelector('.image-preview-strip')?.remove();
 }
-window.chloqMemorySelectionChanged=()=>{
+window.chloqMemorySelectionChanged=({enteredLocalReference=false}={})=>{
+  const selected=window.getProjectMemorySelection?.()?.selection;
+  const keepDraft=enteredLocalReference===true&&!privateConversation&&selected?.enabled===true;
+  const draft=keepDraft?promptInput.value:null;
+  const identity=keepDraft?JSON.stringify(selected):null;
+  const resetEpoch=conversationResetEpoch+1;
+  const draftRevision=textDraftRevision;
   resetConversation();
+  // Tightening scope can preserve unsent text, never images or sent context.
+  // A nested reset or newly edited draft revokes this restoration.
+  if(draft!==null&&!privateConversation&&conversationResetEpoch===resetEpoch&&
+      textDraftRevision===draftRevision&&JSON.stringify(window.getProjectMemorySelection?.()?.selection)===identity)
+    promptInput.value=draft;
   if(executionModeSelect)executionModeSelect.value='balanced';
   renderExecutionModeControl();
   if(!privateConversation&&privacyStatus)privacyStatus.textContent=window.getProjectMemorySelection?.()?.selection

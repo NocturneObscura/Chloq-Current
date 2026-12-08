@@ -36,6 +36,29 @@ test('missing/mixed/cloud plan descriptors and worker source mismatch cannot pub
   }
 });
 
+test('first safe local note selection keeps unsent text without automatically sending',()=>{
+  const f=selected(frontend({handler:async()=>{throw Error('No outbound work expected');}}));
+  f.get('prompt-input').value='  Draft to preserve exactly.  ';
+  f.run('conversationHistory.push({role:"user",content:"OLD_CONTEXT"}); window.chloqMemorySelectionChanged({enteredLocalReference:true});');
+  assert.equal(f.get('prompt-input').value,'  Draft to preserve exactly.  ');
+  assert.deepEqual(f.history(),[]);
+  assert.equal(f.requests.length,0);
+});
+
+test('draft capture does not bypass private mode or restore after a nested selection clear',()=>{
+  const privateChat=selected(frontend({handler:async()=>{throw Error('No outbound work expected');}}));
+  privateChat.run('setConversationPrivacy(true)');
+  privateChat.get('prompt-input').value='PRIVATE_DRAFT';
+  privateChat.run('window.chloqMemorySelectionChanged({enteredLocalReference:true});');
+  assert.equal(privateChat.get('prompt-input').value,'');
+  const reentrant=selected(frontend({handler:async()=>{throw Error('No outbound work expected');}}));
+  reentrant.get('prompt-input').value='OLD_LOCAL_TRANSITION_DRAFT';
+  reentrant.run(`window.chloqSearchSources={reset(){window.chloqSearchSources=null;window.getProjectMemorySelection=()=>null;window.chloqMemorySelectionChanged();}};
+    window.chloqMemorySelectionChanged({enteredLocalReference:true});`);
+  assert.equal(reentrant.get('prompt-input').value,'');
+  assert.equal(reentrant.requests.length,0);
+});
+
 test('changing selection clears derived history/draft before a new ordinary cloud-permitted request',async()=>{
   const f=selected(frontend({handler:async url=>response(url==='/api/orchestrate'?plan():result())}));await f.send();
   f.get('prompt-input').value='PUBLIC_MEMORY_DERIVED_DRAFT';f.context.window.getProjectMemorySelection=()=>null;
