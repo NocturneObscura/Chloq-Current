@@ -9,7 +9,9 @@ import path from 'node:path';
 test('a model disappearing during status polling does not take down the app', {timeout:15000}, async()=>{
   const home=await mkdtemp(path.join(os.tmpdir(),'chloq-model-status-'));
   const registry=JSON.parse(await readFile(new URL('../backend/models.json',import.meta.url),'utf8'));
-  const modelDir=path.join(home,'models');
+  const canary='CHLOQ_TEST_PRIVATE_ASSET_LOCATION';
+  const modelDir=path.join(home,canary,'models');
+  const runtime=path.join(home,canary,'native','llama');
   const model=path.join(modelDir,registry.tiers['1B'].path.slice('models/'.length));
   await mkdir(path.dirname(model),{recursive:true});
   await writeFile(model,'not a model, file observation only');
@@ -25,7 +27,7 @@ test('a model disappearing during status polling does not take down the app', {t
   `;
   const child=spawn(process.execPath,['--input-type=module','-e',prelude],{
     env:{...process.env,HOME:home,USERPROFILE:home,CHLOQ_HOST:'127.0.0.1',CHLOQ_PORT:'0',
-      CHLOQ_MODEL_DIR:modelDir,CHLOQ_KEYSTORE_DIR:path.join(home,'keys'),
+      CHLOQ_MODEL_DIR:modelDir,CHLOQ_LLAMA_BIN:runtime,CHLOQ_KEYSTORE_DIR:path.join(home,'keys'),
       CHLOQ_PROJECT_MEMORY_DIR:path.join(home,'notes')},
     stdio:['ignore','pipe','pipe']
   });
@@ -48,7 +50,20 @@ test('a model disappearing during status polling does not take down the app', {t
     assert.deepEqual(await failedObservation.json(),{error:'MODEL_STATUS_UNAVAILABLE'});
     const retried=await status();
     assert.equal(retried.status,200);
-    assert.equal((await retried.json()).tiers['1B'].state,'missing');
+    const serialized=await retried.text();
+    assert.equal(serialized.includes(canary),false,'inventory response must not include configured asset locations');
+    const inventory=JSON.parse(serialized);
+    assert.equal(Object.hasOwn(inventory,'modelDir'),false);
+    assert.equal(inventory.runtime.present,false);
+    for(const tier of Object.values(inventory.tiers)){
+      assert.equal(Object.hasOwn(tier,'path'),false);
+      assert.equal(Object.hasOwn(tier,'companionPaths'),false);
+      assert.equal(Object.hasOwn(tier,'files'),false);
+    }
+    assert.equal(inventory.tiers['1B'].state,'missing');
+    assert.equal(inventory.tiers['3B'].id,'smollm3-3b');
+    assert.equal(inventory.tiers['3B'].admission.boundedSwapMb,0);
+    assert.equal(inventory.capabilities.scope,'advisory_snapshot');
   }finally{
     if(child.exitCode===null&&child.signalCode===null)child.kill();
     await finished;

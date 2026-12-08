@@ -282,7 +282,14 @@ const server = http.createServer(async (req, res) => {
         nativeSupported, runtimePresent,
         coldRequired: (tier, model) => modelAvailability(tier, model, metrics).requiredAvailableMb
       });
-      const body = JSON.stringify({ ...status, tiers, capacity, capabilities });
+      // The UI needs readiness, not paths to the operator's local files.
+      const inventory = Object.fromEntries(Object.entries(tiers).map(([tier, model]) => {
+        const { id, name, quantization, state, sizeBytes, admission } = model;
+        return [tier, { id, name, quantization, state, sizeBytes, admission }];
+      }));
+      const body = JSON.stringify({
+        runtime: { present: runtimePresent, nativeSupported }, tiers: inventory, capacity, capabilities
+      });
       if(shuttingDown)res.setHeader('Connection','close');
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(body);

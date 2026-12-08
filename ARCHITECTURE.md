@@ -460,7 +460,9 @@ unresolved leaves, execution states, assumptions and evidence independently.
 
 If model status cannot be observed during a filesystem change, `GET /api/models`
 returns a retryable `503 MODEL_STATUS_UNAVAILABLE` without exposing the failed
-path or stopping the application. A retry reads fresh status.
+path or stopping the application. A retry reads fresh status. Successful model
+inventory responses expose advisory readiness, not absolute asset paths or local
+runtime configuration.
 
 Explicit project records reviewed2026-11-02: the four project-scoped POST commands in
 [docs/PROJECT_MEMORY.md](docs/PROJECT_MEMORY.md) use the pure
