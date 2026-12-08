@@ -59,10 +59,12 @@ fs.appendFileSync = function(file, ...args) {
   }
   return append.call(this, file, ...args);
 };
-const configuredRuntime = resolveModelAssets({
+const configuredAssets = resolveModelAssets({
   registry: JSON.parse(fs.readFileSync(path.join(root,'backend','models.json'),'utf8')),
   projectRoot: root,
-}).runtimePath;
+});
+const configuredRuntime=configuredAssets.runtimePath;
+const syntheticModels=new Set(Object.values(configuredAssets.tiers).flatMap(tier=>tier.files.map(file=>file.path)));
 const realpath = fs.realpathSync;
 fs.realpathSync = function(file, ...args) {
   if (['/proc/99999999/exe',configuredRuntime].includes(String(file))) return configuredRuntime;
@@ -70,6 +72,12 @@ fs.realpathSync = function(file, ...args) {
 };
 const read = fs.readFileSync;
 const originalExists = fs.existsSync, originalStat = fs.statSync;
+const originalLstat=fs.lstatSync;
+// These tests emulate installed model files for provider-contract checks only.
+fs.lstatSync=function(file,...args) {
+  if(syntheticModels.has(String(file)))return {size:2000000000,nlink:1,isFile:()=>true,isSymbolicLink:()=>false};
+  return originalLstat.call(this,file,...args);
+};
 fs.existsSync = function(file) { return String(file).endsWith('.gguf') || originalExists.call(this, file); };
 fs.statSync = function(file, ...args) { return String(file).endsWith('.gguf') ? { size: 2000000000 } : originalStat.call(this, file, ...args); };
 fs.readFileSync = function(file, ...args) {

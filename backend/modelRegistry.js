@@ -13,6 +13,17 @@ export function getModelRegistry() {
   return JSON.parse(fs.readFileSync(registryPath, 'utf8'));
 }
 
+// Match the verifier's file type policy without claiming content integrity.
+function registeredFileStats(file) {
+  try {
+    const stat=fs.lstatSync(file);
+    return stat.isFile()&&stat.nlink===1?stat:null;
+  } catch(error) {
+    if(error.code==='ENOENT'||error.code==='ENOTDIR')return null;
+    throw error; // An I/O failure is not evidence that the model is missing.
+  }
+}
+
 export function getModelStatus() {
   const registry = getModelRegistry();
   const assets=resolveModelAssets({registry,projectRoot});
@@ -20,11 +31,10 @@ export function getModelStatus() {
     const absolutePath = model.path;
     const partialPath = `${absolutePath}.part`;
     const companionPaths = model.companionPaths;
-    const complete = fs.existsSync(absolutePath) && companionPaths.every(item => fs.existsSync(item));
-    const partial = fs.existsSync(partialPath);
-    const sizeBytes = complete
-      ? fs.statSync(absolutePath).size
-      : partial ? fs.statSync(partialPath).size : 0;
+    const primary=registeredFileStats(absolutePath);
+    const complete=Boolean(primary)&&companionPaths.every(item=>registeredFileStats(item)!==null);
+    const partial=complete?null:registeredFileStats(partialPath);
+    const sizeBytes=complete?primary.size:partial?.size??0;
     return [tier, {
       ...model,
       path: absolutePath,

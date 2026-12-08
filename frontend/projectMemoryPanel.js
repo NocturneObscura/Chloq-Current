@@ -218,7 +218,10 @@ if(panel) {
       source.append(summary,body,disclosure,metadata);article.append(source);
       const actions=document.createElement('div');actions.className='memory-actions';
       actions.append(button('Edit note',()=>edit(note),unavailable),button('Delete note',async()=>{
-        if(await controller.remove(note.id))clearDraft();
+        const editingDeletedNote=editingId===note.id;
+        const generation=controller.snapshot().generation;
+        if(await controller.remove(note.id)&&editingDeletedNote&&editingId===note.id&&
+            controller.snapshot().generation===generation)clearDraft();
       },unavailable));article.append(actions);list.append(article);
       if(findAvailable)findRows.push({id:note.id,article,searchableText:[note.text,note.source.label,note.source.reference,note.source.excerpt].join('\n').toLowerCase()});
     }

@@ -4,14 +4,15 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 const flush=async()=>{for(let n=0;n<12;n++)await Promise.resolve();};
 const saved={id:'n:1',revision:'note:1',text:'PUBLIC alpha',approved:true,policy:'local_only',source:{id:'s:1',label:'PUBLIC label',reference:'fixture:public',excerpt:'PUBLIC source',excerptSha256:'a'.repeat(64)}};
 const descendants=(node,match)=>node.children.flatMap(child=>[...(match(child)?[child]:[]),...descendants(child,match)]);
-function fixture({catalogRequest,sourceChanged,contextChanged,onSelection,saveResponse}={}){
+function fixture({catalogRequest,sourceChanged,contextChanged,onSelection,saveResponse,initialNotes=[saved]}={}){
+ let notes=structuredClone(initialNotes);
  const nodes=new Map(),requests=[],events=[],counts={renders:0,reconciles:0,refreshes:0};let controller,catalog,privacy={privateMode:false};const document={};
  function element(tag='div'){return{tagName:tag.toUpperCase(),value:'',textContent:'',children:[],listeners:{},disabled:false,hidden:false,checked:false,open:false,scrollTop:0,classList:{toggle(){},add(){},remove(){}},append(...c){this.children.push(...c);},appendChild(c){this.append(c);return c;},replaceChildren(...c){this.children=[...c];},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);},dispatchEvent(e){for(const fn of this.listeners[e.type]??[])fn(e);return true;},emit(type){this.dispatchEvent({type,preventDefault(){}});},focus(){document.activeElement=this;},querySelector(s){return s==='.memory-body'?get('body'):null;}};}
  const get=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};document.getElementById=get;document.createElement=element;get('memory-project-input').value='chloq';get('project-memory-panel').open=true;
  const window={getConversationPrivacyState:()=>privacy,chloqProjectContextChanged(){events.push('context');contextChanged?.(f);},chloqSourceContextChanged(){events.push('source');sourceChanged?.(f);},chloqMemorySelectionChanged(){events.push('selection');onSelection?.(f);},chloqSearchSources:{refreshDraftAvailability(){counts.refreshes++;}},confirm:()=>false};
  const context=vm.createContext({document,window,Event,TextEncoder,AbortController,structuredClone,console,
  ...memory,createProjectCatalogController:options=>{assert.equal(typeof memory.createProjectCatalogController,'function');catalog=memory.createProjectCatalogController({...options,request:(body,options)=>{requests.push({action:'catalog',body,options});return catalogRequest?catalogRequest(body,options):Promise.resolve(new Response(JSON.stringify({ok:true,projects:['chloq','garden']})));}});return catalog;},
- createProjectMemoryController:options=>{controller=memory.createProjectMemoryController({...options,render:state=>{counts.renders++;options.render(state);},request:async(action,body)=>{requests.push({action,body});if(action==='save'&&saveResponse)return saveResponse;return{ok:true,project:{projectId:body.projectId,enabled:true,revision:'project:1',notes:[structuredClone(saved)]},selectionSizing:{maxContextBytes:1024,baseBytes:100,notes:[{id:saved.id,bytes:100}]}};}});return controller;},
+ createProjectMemoryController:options=>{controller=memory.createProjectMemoryController({...options,render:state=>{counts.renders++;options.render(state);},request:async(action,body)=>{requests.push({action,body});if(action==='save'&&saveResponse)return saveResponse;if(action==='delete')notes=notes.filter(note=>note.id!==body.noteId);return{ok:true,project:{projectId:body.projectId,enabled:true,revision:action==='delete'?'project:2':'project:1',notes:structuredClone(notes)},selectionSizing:{maxContextBytes:1024,baseBytes:100,notes:notes.map(note=>({id:note.id,bytes:100}))}};}});return controller;},
  createProjectMemorySelection:options=>{const selection=memory.createProjectMemorySelection(options),old=selection.reconcile;selection.reconcile=(...args)=>{counts.reconciles++;return old(...args);};return selection;}});
  const f={get,window,requests,events,counts,controller:()=>controller,catalog:()=>catalog,context,replacePrivacy(next){privacy=next;},setPrivacy(next){privacy=next;window.chloqMemoryPrivacyChanged(next);},async load(){await controller.open();},async show(){get('memory-catalog-show').emit('click');await flush();},choose(id){get('memory-project-chooser').value=id;get('memory-project-chooser').emit('change');},manual(id){get('memory-project-input').value=id;get('memory-project-input').emit('change');},snapshot(){return JSON.stringify({state:controller.snapshot(),selection:window.getProjectMemorySelection(),fields:['memory-note-text','memory-source-label','memory-source-reference','memory-source-excerpt','memory-source-asserted-hash'].map(id=>get(id).value),approval:get('memory-approve').checked,find:get('memory-find-input').value});}};
  vm.runInContext(fs.readFileSync(new URL('../frontend/projectMemoryPanel.js',import.meta.url),'utf8').replace(/^import[^\n]*\n/,''),context);return f;
@@ -82,4 +83,24 @@ test('empty, failed and expired listings preserve a prepared approved draft and 
 });
 test('a privacy-token change inside an accepted callback stops the old project transition',async()=>{
  const f=fixture({contextChanged:f=>f.replacePrivacy({privateMode:false,privacyToken:'PUBLIC_NEW_TOKEN'})});await f.load();f.manual('garden');assert.equal(f.controller().snapshot().projectId,'chloq');assert.equal(f.get('memory-project-input').value,'chloq');assert.deepEqual(f.events,['context']);
+});
+
+test('deleting an unrelated note preserves the current editor, but deleting its owner clears it',async()=>{
+ const second={...structuredClone(saved),id:'n:2',revision:'note:2',text:'PUBLIC second'};
+ const f=fixture({initialNotes:[saved,second]});await f.load();
+ const buttons=label=>descendants(f.get('memory-notes-list'),n=>n.tagName==='BUTTON'&&n.textContent===label);
+ buttons('Edit note')[0].emit('click');
+ f.get('memory-note-text').value='Unsaved edited text';
+ f.get('memory-source-excerpt').value='Unsaved excerpt';
+ f.get('memory-note-text').emit('input');
+ f.get('memory-approve').checked=true;
+ buttons('Delete note')[1].emit('click');await flush();
+ assert.deepEqual(f.controller().snapshot().notes.map(note=>note.id),[saved.id]);
+ assert.equal(f.get('memory-note-text').value,'Unsaved edited text');
+ assert.equal(f.get('memory-source-excerpt').value,'Unsaved excerpt');
+ assert.equal(f.get('memory-approve').checked,true);
+ buttons('Delete note')[0].emit('click');await flush();
+ assert.deepEqual(f.controller().snapshot().notes,[]);
+ assert.equal(f.get('memory-note-text').value,'');
+ assert.equal(f.get('memory-approve').checked,false);
 });

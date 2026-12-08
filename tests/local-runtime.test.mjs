@@ -1,3 +1,4 @@
+import {installRegularModelStats} from './fixtures/regular-model-stats.mjs';
 import {installRuntimeAuthFixture} from './fixtures/runtime-auth-fixture.mjs';
 import test, {before,after} from 'node:test';
 import childProcess from 'node:child_process';
@@ -34,6 +35,7 @@ const contextResponse=url=>String(url).endsWith('/apply-template')?jsonResponse(
 test('synthetic native transport holds its reservation until completion and serializes independent callers',{timeout:20000}, async () => {
   const originalRead = fs.readFileSync;
   const originalExists = fs.existsSync, originalStat = fs.statSync;
+  const restoreModelStats=installRegularModelStats();
   fs.existsSync = function(file) { return String(file).endsWith('.gguf') || originalExists.call(this, file); };
   fs.statSync = function(file, ...args) { return String(file).endsWith('.gguf') ? { size: 2000000000 } : originalStat.call(this, file, ...args); };
   const originalFetch = globalThis.fetch;
@@ -210,7 +212,7 @@ test('synthetic native transport holds its reservation until completion and seri
     globalThis.fetch=()=>{throw new Error('Invalid input must not reach runtime');};
     await assert.rejects(generateLocalChat({tier:'3B',messages:[{role:'user',content:'é'.repeat(32769)}]}),/CONTEXT_INPUT_SIZE_LIMIT/);
     assert.equal(capacityLedger.reservedRamMb,0);
-  } finally { authFixture.restore();terminateFixture=null;fs.readFileSync = originalRead; fs.existsSync = originalExists; fs.statSync = originalStat;
+  } finally { authFixture.restore();restoreModelStats();terminateFixture=null;fs.readFileSync = originalRead; fs.existsSync = originalExists; fs.statSync = originalStat;
     fs.realpathSync=originalRealpath;process.kill=originalKill;globalThis.fetch = originalFetch; }
 });
 
@@ -218,6 +220,7 @@ for(const {owned,unknown=false,recovery='zombie'} of [{owned:false},{owned:true}
   {owned:true,recovery:'reaped'},{owned:true,recovery:'changed-owner-file'}])test(owned?`unconfirmed owned cleanup retains capacity and verifies original recovery (${recovery})`:`unowned listener refuses before prompt or reservation (unknown completion ${unknown})`,{timeout:10000},async()=>{
   const {generateLocalChat:generate,releaseIdleLocalRuntime:releaseIdle}=await import(`../backend/localRuntime.js?cleanup-regression-${owned}-${unknown}-${recovery}`);
   const read=fs.readFileSync,exists=fs.existsSync,stat=fs.statSync,fetch=globalThis.fetch;
+  const restoreModelStats=installRegularModelStats();
   const realpath=fs.realpathSync,kill=process.kill;
   const status=getModelStatus(),identity={...processIdentity(process.pid),pid:fixturePid};
   const before=new Set(capacityLedger.snapshot().reservations.map(item=>item.id));
@@ -283,7 +286,7 @@ for(const {owned,unknown=false,recovery='zombie'} of [{owned:false},{owned:true}
       assert.equal(capacityLedger.reservedRamMb,0);
     }
   } finally {
-    authFixture.restore();terminateFixture=null;
+    authFixture.restore();restoreModelStats();terminateFixture=null;
     // Synthetic bookkeeping only, not a production cleanup bypass.
     serverActive=false;
     for(const item of capacityLedger.snapshot().reservations)if(!before.has(item.id))capacityLedger.release(item.id);

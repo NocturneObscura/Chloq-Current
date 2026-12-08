@@ -1,3 +1,4 @@
+import {installRegularModelStats} from './fixtures/regular-model-stats.mjs';
 import {installRuntimeAuthFixture} from './fixtures/runtime-auth-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,6 +14,7 @@ import {installHardwareFixture} from './fixtures/hardware-fixture.mjs';
 test('validator failures preserve the original request rather than approve a split',async()=>{
   const hardwareFixture=installHardwareFixture();
   const read=fs.readFileSync,exists=fs.existsSync,stat=fs.statSync,fetchOriginal=globalThis.fetch;
+  const restoreModelStats=installRegularModelStats();
   const realpath=fs.realpathSync,kill=process.kill,execFile=childProcess.execFile;
   const fixturePid=99999997,status=getModelStatus(),identity={...processIdentity(process.pid),pid:fixturePid};
   let stopped=false;
@@ -85,6 +87,6 @@ test('validator failures preserve the original request rather than approve a spl
       assert.ok(plan.metadata.fallback_reason,failure);
       assert.equal(capacityLedger.reservedRamMb,0,failure);
     }
-  } finally {authFixture.restore();fs.readFileSync=read;fs.existsSync=exists;fs.statSync=stat;globalThis.fetch=fetchOriginal;
+  } finally {authFixture.restore();restoreModelStats();fs.readFileSync=read;fs.existsSync=exists;fs.statSync=stat;globalThis.fetch=fetchOriginal;
     fs.realpathSync=realpath;process.kill=kill;childProcess.execFile=execFile;syncBuiltinESMExports();hardwareFixture.restore();}
 });
