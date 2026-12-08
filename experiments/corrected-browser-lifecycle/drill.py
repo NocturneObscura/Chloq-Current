@@ -1,5 +1,8 @@
 import hashlib, json, os, re, selectors, signal, socket, subprocess, sys, tempfile, time
 from pathlib import Path
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
 
 pin = '38de14867ff588f5bb4d9cdaf8ecd55a9703d8bb'
@@ -33,6 +36,35 @@ with tempfile.TemporaryDirectory(prefix='chloq-install-', dir=parent) as tmp:
     msg,_ = interrupted.communicate(timeout=8)
     assert interrupted.returncode == 1 and b'PREVIEW_PREREQUISITES_UNAVAILABLE' in msg
     marker.unlink()
+    class Sentinel(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'owned test listener')
+        def log_message(self, *args): pass
+    with HTTPServer(('127.0.0.1', 0), Sentinel) as sentinel:
+        sentinel_port = sentinel.server_address[1]
+        listener = Thread(target=sentinel.serve_forever, daemon=True)
+        listener.start()
+        try:
+            def sentinel_body():
+                with urlopen(f'http://127.0.0.1:{sentinel_port}', timeout=3) as response:
+                    return response.read()
+            assert sentinel_body() == b'owned test listener'
+            occupied = node_start(first, {'CHLOQ_PORT': str(sentinel_port)})
+            try:
+                out,_ = occupied.communicate(timeout=12)
+                assert occupied.returncode == 1, out
+                assert f'Port {sentinel_port} is already in use'.encode() in out, out
+                assert b'Web Application running at' not in out, out
+            finally:
+                if occupied.poll() is None:
+                    occupied.kill()
+                    occupied.wait(timeout=5)
+            assert sentinel_body() == b'owned test listener'
+        finally:
+            sentinel.shutdown()
+            listener.join(timeout=5)
     def start(directory):
         p = node_start(directory)
         s = selectors.DefaultSelector()
@@ -99,6 +131,31 @@ with tempfile.TemporaryDirectory(prefix='chloq-install-', dir=parent) as tmp:
                 send.focus(); send.press('Enter')
             answer=event.value.json()
             assert answer.get('executed_hub')=='local' and answer.get('llm_inference') is False, answer
+            held=[]
+            def delay_execute(route):
+                held.append(route)
+            page.route('**/api/execute-task', delay_execute)
+            try:
+                p.fill('hello')
+                with page.expect_request('**/api/execute-task') as pending:
+                    p.press('Enter')
+                request=pending.value
+                stop_button=page.locator('#stop-request-button')
+                expect(stop_button).to_be_visible()
+                assert held, 'test must deliberately pause browser execution'
+                p.fill('Unsent synthetic draft')
+                with page.expect_response('**/api/cancel-interaction') as response:
+                    stop_button.focus()
+                    stop_button.press('Enter')
+                cancelled=response.value
+                assert cancelled.status==200
+                assert cancelled.json()=={'cancelled':True, 'native_quiescence':'unconfirmed'}
+                assert cancelled.request.post_data_json['interaction']==request.post_data_json['interaction']
+                expect(stop_button).to_be_hidden()
+                expect(send).to_be_enabled()
+                expect(p).to_have_value('Unsent synthetic draft')
+            finally:
+                page.unroute('**/api/execute-task', delay_execute)
             notes(page)
             page.locator('#memory-note-text').fill('Lifecycle original note')
             page.locator('#memory-use-note-source').click()
@@ -123,4 +180,4 @@ with tempfile.TemporaryDirectory(prefix='chloq-install-', dir=parent) as tmp:
         cycle(second,verify)
         cycle(first,verify)
         browser.close()
-print('Exact Linux package installed; incomplete install refused; browser local-only checked across private and selected-note transitions; keyboard greeting worked; revised note survived separate installation and same-version rollback; each owned Node listener stopped. Browser outside requests: zero observed (blocked by harness); backend egress, native model ownership and Stop UI not evaluated.')
+print('Exact Linux package installed; incomplete install refused; browser local-only checked across private and selected-note transitions; keyboard greeting worked; revised note survived separate installation and same-version rollback; each owned Node listener stopped. Browser outside requests: zero observed (blocked by harness); keyboard Stop with a paused browser request reached real cancel API and preserved unsent draft; occupied app port left owned sentinel listening. Backend egress and native model ownership not evaluated.')

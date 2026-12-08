@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    if: github.event.before == 'a3b7e876baf48672643397bf2ab19b803f5d8fec'
+    if: github.event.before == '6cf174df0a0ec856146fb364a6954c921ce4b011'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
