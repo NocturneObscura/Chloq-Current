@@ -14,11 +14,35 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Compile and run the experimental process probe
+      - name: Compile the experimental process probe
         shell: cmd
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           cl /nologo /std:c++17 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-job\job_probe.cpp /Fe:"%RUNNER_TEMP%\chloq-job-probe.exe" /Fo:"%RUNNER_TEMP%\chloq-job-probe.obj" || exit /b 1
-          "%RUNNER_TEMP%\chloq-job-probe.exe"
+      - name: Run and verify both experimental process probes
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $probe = Join-Path $env:RUNNER_TEMP 'chloq-job-probe.exe'
+
+          function Test-ProbeReceipt {
+            param([string]$Mode, [string]$Expected, [string[]]$ProbeArgs = @())
+            $lines = @(& $probe @ProbeArgs)
+            $status = $LASTEXITCODE
+            if ($status -ne 0) {
+              Write-Host "[${Mode}] Process exited $status."
+              return $false
+            }
+            if ($lines.Count -ne 1 -or $lines[0] -cne $Expected) {
+              Write-Host "[${Mode}] Missing or unexpected success receipt."
+              return $false
+            }
+            Write-Host $lines[0]
+            return $true
+          }
+
+          $defaultOk = Test-ProbeReceipt -Mode 'default' -Expected '{"before_resume":"passed","tree_cleanup":"passed","retry":"passed","unrelated_canary":"passed"}'
+          $ownerDeathOk = Test-ProbeReceipt -Mode 'owner-death' -ProbeArgs @('--owner-death') -Expected '{"controller_death_before_resume":"passed","controller_death_running_tree":"passed","retry":"passed","unrelated_canary":"passed"}'
+          if (-not ($defaultOk -and $ownerDeathOk)) { exit 1 }

@@ -31,6 +31,14 @@ chloq-job-probe.exe
 chloq-job-probe.exe --owner-death
 ```
 
+On GitHub Actions, select this experiment branch in the existing **Windows
+owned-process probe** workflow only after runner availability and dispatch
+are authorized. The workflow compiles once and runs both modes within the
+existing six-minute job limit. Each mode must exit zero and print its own
+exact one-line JSON receipt; either mode failing, missing its receipt or
+printing a different receipt fails the job. Successful receipts are printed
+separately in the job log. The workflow publishes no artifacts.
+
 Require zero exit for both commands. The second command's expected success
 fields are `controller_death_before_resume`, `controller_death_running_tree`,
 `retry`, and `unrelated_canary`, each `"passed"`. Treat timeout, missing
@@ -46,8 +54,8 @@ This fixture source SHA-256 is
 `7f4686aa02bb8c21064595ec9a676924136b0715ff05d534140907fbad8ca322`;
 the locally built probe SHA-256 is
 `4ede9699af9749f1802c549f3b60cef2812cd1eeb0b1d1454f83582157549d18`.
-No binaries are in Git. The earlier native GitHub workflow is pinned to
-the older probe and cannot validate this new mode.
+No binaries are in Git. The earlier queued native GitHub run is pinned to
+an older commit and cannot validate this new mode.
 
 Even a future pass would not test interruption **inside** CreateProcessW,
 whole-request suspend/resume behavior, real model process safety, or CHLOQ
