@@ -1,76 +1,35 @@
-name: Windows owned-process probe
-
+name: Windows inert runtime identity fixtures
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  probe:
+  identity:
     runs-on: windows-2025
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Compile the experimental process probe
+      - name: Compile the fixed inert fixtures
         shell: cmd
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
-          cl /nologo /std:c++17 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-job\job_probe.cpp /Fe:"%RUNNER_TEMP%\chloq-job-probe.exe" /Fo:"%RUNNER_TEMP%\chloq-job-probe.obj" bcrypt.lib /link /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup || exit /b 1
-      - name: Run and verify both experimental process probes
+          cl /nologo /std:c++20 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\inert-owned-listener.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-listener.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-listener.obj" /link ws2_32.lib iphlpapi.lib || exit /b 1
+          cl /nologo /std:c++17 /EHsc /W4 /WX /D_WIN32_WINNT=0x0A00 /DUNICODE /D_UNICODE experiments\windows-runtime-identity\credential_acl_fixture.cpp /Fe:"%RUNNER_TEMP%\chloq-inert-acl.exe" /Fo:"%RUNNER_TEMP%\chloq-inert-acl.obj" /link advapi32.lib shell32.lib ole32.lib uuid.lib || exit /b 1
+      - name: Verify retained process, loopback ownership, and synthetic ACL evidence
         shell: pwsh
         run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $probe = Join-Path $env:RUNNER_TEMP 'chloq-job-probe.exe'
-
-          function Test-ProbeReceipt {
-            param([string]$Mode, [string]$Expected, [string[]]$ProbeArgs = @())
-            $out = Join-Path $env:RUNNER_TEMP "chloq-${Mode}-stdout.txt"
-            $err = Join-Path $env:RUNNER_TEMP "chloq-${Mode}-stderr.txt"
-            $parameters = @{
-              FilePath = $probe
-              Wait = $true
-              PassThru = $true
-              RedirectStandardOutput = $out
-              RedirectStandardError = $err
-            }
-            if ($ProbeArgs.Count -gt 0) { $parameters.ArgumentList = $ProbeArgs }
-            $process = Start-Process @parameters
-            $status = $process.ExitCode
-            if (Test-Path $err) { Get-Content -LiteralPath $err | Write-Host }
-            $lines = @(Get-Content -LiteralPath $out)
-            if ($status -ne 0) {
-              Write-Host "[${Mode}] Process exited $status."
-              return $false
-            }
-            if ($lines.Count -ne 1 -or $lines[0] -cne $Expected) {
-              Write-Host "[${Mode}] Missing or unexpected success receipt."
-              return $false
-            }
-            Write-Host $lines[0]
-            return $true
+          $ErrorActionPreference = 'Stop'
+          function Assert-ExactReceipt([string]$File,[string]$Expected) {
+            $p = Join-Path $env:RUNNER_TEMP $File
+            $lines = @(& $p)
+            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 1 -or $lines[0] -cne $Expected) { throw "Native fixture did not verify: $File" }
+            Write-Output $lines[0]
           }
-
-          $defaultOk = Test-ProbeReceipt -Mode 'default' -Expected '{"before_resume":"passed","tree_cleanup":"passed","retry":"passed","unrelated_canary":"passed"}'
-          $ownerDeathOk = Test-ProbeReceipt -Mode 'owner-death' -ProbeArgs @('--owner-death') -Expected '{"controller_death_before_resume":"passed","controller_death_running_tree":"passed","retry":"passed","unrelated_canary":"passed"}'
-          if (-not ($defaultOk -and $ownerDeathOk)) { exit 1 }
-      - name: Check Node controller lifetime and verified job-wide cleanup
-        shell: pwsh
-        run: |
-          node --test experiments/windows-job/node-job-bridge.test.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node experiments/windows-job/node-job-bridge.mjs
-          exit $LASTEXITCODE
-      - name: Verify framed ownership through exact native helper exit
-        shell: pwsh
-        run: |
-          node --test experiments/windows-job/supervise-owned-probe.test.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $probe = Join-Path $env:RUNNER_TEMP 'chloq-job-probe.exe'
-          $pin = (Get-FileHash -LiteralPath $probe -Algorithm SHA256).Hash.ToLowerInvariant()
-          node experiments/windows-job/native-framed-roundtrip.mjs $pin
+          Assert-ExactReceipt 'chloq-inert-listener.exe' '{"originalHandle":true,"sameFixtureImage":true,"exclusiveLoopback":true,"wrongImageBirthListenerRejected":true,"staleHandleRejected":true,"jobDrained":true,"canaryIntact":true}'
+          Assert-ExactReceipt 'chloq-inert-acl.exe' '{"scope":"synthetic_only","current_user_owner":true,"exact_protected_dacl":true,"retained_file_identity":true,"non_reparse":true,"cleanup":true}'
+          node --test experiments/windows-job/runtime-contract-seam.test.mjs
           exit $LASTEXITCODE
