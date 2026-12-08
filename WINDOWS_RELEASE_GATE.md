@@ -91,9 +91,12 @@ experiments just because tests are green.
   the owned Node process exited. It tested neither a model nor an app EXE.
 - [Linux-hosted readiness run 47985669268](https://github.com/NocturneObscura/Chloq-Current/actions/runs/47985669268)
   at `e1f3246` executed the real read-only preflight with zero model calls.
-  It observed available RAM, but no CPU temperature and missing required
-  cgroup files. That hosted runner does not close the real-model gate;
-  do not supply invented telemetry or use a diagnostic runtime to pass it.
+  It observed available RAM, but no CPU temperature. The old workflow also
+  checked a cgroup root file whose absence is not proof that cgroup memory
+  observation failed. The [read-only diagnostic repair](https://github.com/NocturneObscura/Chloq-Current/commit/3db643889ab8b8063545fd979e2313341719e584)
+  now reports the application's actual memory-constraint status. That hosted
+  runner does not close the real-model gate; do not supply invented telemetry
+  or use a diagnostic runtime to pass it.
 
 The old queued attempts were not restarted. Use the Windows receipts to
 inform app-owned process integration and consumer Windows qualification;
