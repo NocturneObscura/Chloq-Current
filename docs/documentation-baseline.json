@@ -83,13 +83,14 @@
     "backend/structuredToolPlanner.js": "2026-12-03",
     "backend/toolRegistry.js": "2026-12-03",
     "backend/approvedAmountSum.js": "2026-12-03",
-    "backend/modelCapabilities.js": "2026-12-04",
-    "frontend/modelCapabilities.js": "2026-12-04"
+    "backend/modelCapabilities.js": "2026-12-08",
+    "frontend/modelCapabilities.js": "2026-12-04",
+    "backend/admission.js": "2026-12-08"
   },
   "scope": "Reviewed canonical code/configuration and native launch boundaries; not semantic certification",
   "sources": {
     "backend/adaptiveReserve.js": "d83d5dc1bee5dbbf7736689490ed5433a10f60006d2a985a875a8acce55e8c77",
-    "backend/admission.js": "7d31003a79be06d6ad4bfc8f3ee630a74e5918fed3249bc7dce82f061ddb81c2",
+    "backend/admission.js": "8511cf0a8a0fa17ed7fad069a778c0861ae8f6adc391ac040d97936f8f11eeb0",
     "backend/boundedResponse.js": "427d90604a00c5be01d5e20929d1daa8250dc9d439561d52f44cdec9bad8145b",
     "backend/boundedTraceStore.js": "135b0aeae9df82bcede56c47416d3a43aafef405319ba9c3d8f084143579cd33",
     "backend/capacityLedger.js": "5fa57f8a8cdc5ca6b5ecfd65511858af34f1cd976a1ddbb40678a7fb9fd91a71",
@@ -110,7 +111,7 @@
     "backend/frozenEvidence.js": "076f20e48bb7042545082affd63b1048f5af92c00378a9018d330f11a96307aa",
     "backend/geminiProvider.js": "2a6467c7f026d8de8f923f1069b94a7af1aadc045e5821da1dc5bc8da687aa70",
     "backend/graphExecutor.js": "80c1f60e64e6aa1a234ba13e189ab5350b87494d11a923a6b1c4b7b8c6cb9781",
-    "backend/hardwareVector.js": "8fa272d2366b6d806cdf0768a0afd824a1df445a463f2bbd5a30722e46be8e2f",
+    "backend/hardwareVector.js": "6910def450eb98268bd898c70e15d47657624de03a2b9e42282e4eff089b755b",
     "backend/headroomReserve.js": "b60d6479b64417828efac7e94e757e0abde0b763331f3f4d12a2d6492566181d",
     "backend/interactionBudget.js": "91220e5865177cb8be0c7afdd1ccf820bb99357e1dbdd43f5a27bd851a251395",
     "backend/keyStore.js": "b9d34da6327db6fc70748ab6c0261b49ccaa2e5990feee7fae37f12e6c9faa38",
@@ -170,7 +171,7 @@
     "backend/validationPolicy.js": "b3c28657a8fe5dd46cb8a5ad5e5f74a99958b6e57cc9eb314fa69acffcdec270",
     "backend/verifiedAssembly.js": "852ccbeeef6d6abf302a1c0de08c8e0742836aa54773bbaaed41c2da2340da50",
     "backend/webSearch.js": "953a7fbd1f8c7cc53fde2c2ce1f21c81c7a028257994747a7a45cc24a548e2e3",
-    "frontend/app.js": "763393feb541c2259a10746eaa81f823e785fe78178210c0003bf1c47c2886be",
+    "frontend/app.js": "7fd85495707ada2c2ecd6eb6308fb74b6ed3acdacf1cbc92d2a8573037d97d22",
     "frontend/imageAttachment.js": "a2ddf91bc18c3c6d4791131d862530b9b623408d1ed35448382c4a8d240b890c",
     "frontend/index.html": "36918de94305cafc133d80006d1b10c0d483152a457f9e37438a2c396335e4eb",
     "frontend/projectMemory.js": "5f4be84c052f57b433d311ff8121b5ecb12400440be4a2fa93b2d6bc279064e8",
@@ -199,7 +200,7 @@
     "scripts/verify_models.mjs": "fb8ce639e82e112a70dd970206528ea75e8e3d85210636bf6ca27e9398d0bb1c",
     "backend/exactArithmetic.js": "420f6d92f8e74fb46625aab0508ea1579115206cc8d2759e55de1e3e410e1dad",
     "backend/approvedAmountSum.js": "afb8f7c27680e349a4e4e094a416e512ea73448896a9f00cd966de1fb56b07bd",
-    "backend/modelCapabilities.js": "86b613a9fbfbc2e95e015f061da6c127ae639a24438e3b0cc5293c046663eab8",
+    "backend/modelCapabilities.js": "c59392f9f5f6062f63bdde8d1c369f9b0527419942c609a9b2b7ea69884065df",
     "frontend/modelCapabilities.js": "538f2067d086a4ff22274f5350cefc36dc21cdd901b304ebf4e5583c1a284027"
   }
 }

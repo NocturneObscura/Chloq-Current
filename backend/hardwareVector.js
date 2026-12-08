@@ -2,6 +2,7 @@ import os from 'os';
 import fs from 'fs';
 import path from 'path';
 import { execFile } from 'child_process';
+import {observedCpuTemperature,observedAvailableRam} from './admission.js';
 import { memoryTelemetrySnapshot } from './memoryTelemetry.js';
 import { readCgroupMemory, constrainMemory } from './cgroupMemory.js';
 
@@ -213,15 +214,16 @@ export async function getSystemMetrics({sampleCpu=true}={}) {
 
 export function calculateHardwareCapacity(metrics = {}) {
   const finiteIn = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
-  const available = metrics.ram_available_mb ?? metrics.ram_free_mb;
+  const available=observedAvailableRam(metrics);
   const total = metrics.ram_total_mb;
   const cpuKnown = finiteIn(metrics.cpu_usage_percent, 0, 100);
-  const temperatureKnown = finiteIn(metrics.cpu_temp_celsius, 0, 150);
+  const temperature=observedCpuTemperature(metrics);
+  const temperatureKnown=temperature!==null;
   const memoryKnown = Number.isFinite(total) && total > 0 && finiteIn(available, 0, total);
   const components = {
     cpu_headroom: cpuKnown ? 1 - metrics.cpu_usage_percent / 100 : 0,
     memory_headroom: memoryKnown ? available / total : 0,
-    thermal_headroom: temperatureKnown ? Math.max(0, Math.min(1, (90 - metrics.cpu_temp_celsius) / 50)) : 0
+    thermal_headroom: temperatureKnown ? Math.max(0, Math.min(1, (90 - temperature) / 50)) : 0
   };
   // Geometric aggregation: an exhausted resource cannot be averaged away.
   // This is a dimensionless heuristic, NOT measured FLOPS or model quality.

@@ -720,6 +720,12 @@ and GiB. CPU-specific Linux driver provenance is required for admission; Windows
 generic ACPI zone readings are diagnostic only and never populate CPU
 temperature. Unavailable data are not zero; GPU/VRAM and unsupported CPU
 sensors are not inferred, and the 8 GiB sandbox is explicitly simulated.
+Admission, capacity scoring, and the model-fit panel share the validity checks
+for thermal and physical RAM observations: explicit unavailable provenance,
+invalid temperature, an inconsistent total, or an explicitly unknown current
+RAM value cannot be promoted by an old alias. Running sandbox requests lose
+permission to render when switching scope; an old success cannot reopen the
+live monitor.
 [backend/cgroupMemory.js](backend/cgroupMemory.js) constrains Linux total and
 available RAM by every visible finite cgroup-v2 ancestor limit and usage counter.
 The effective available value is the smaller of host MemAvailable and visible

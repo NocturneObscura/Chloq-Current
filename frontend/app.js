@@ -299,6 +299,7 @@ function escapeHtml(str) {
 let pollingInterval = null;
 let isSandboxMode = false;
 let metricMode = 0, metricsRequested = 0, metricsRendered = 0;
+let activeSandboxRun = null;
 
 // Initialize app
 window.addEventListener('DOMContentLoaded', () => {
@@ -607,7 +608,7 @@ function updateMetricsUI(metrics) {
     tempBar.className = 'progress-bar';
   }
 
-  const availableRam = metrics.ram_available_mb ?? metrics.ram_free_mb;
+  const availableRam = Object.hasOwn(metrics,'ram_available_mb') ? metrics.ram_available_mb : metrics.ram_free_mb;
   const totalRam = metrics.ram_total_mb;
   const knownRam = sources.memory?.status !== 'unavailable' &&
     Number.isFinite(totalRam) && totalRam > 0 && Number.isFinite(availableRam) &&
@@ -628,7 +629,8 @@ function updateMetricsUI(metrics) {
   sourceLabel(batterySource, sources.battery);
   sourceVal.textContent = metrics.is_plugged_in === true ? 'AC power' : metrics.is_plugged_in === false ? 'Battery' : 'Unavailable';
   sourceLabel(powerSourceMeta, sources.power);
-  observedAt.textContent = metrics.observed_at ? `Updated ${new Date(metrics.observed_at).toLocaleTimeString()}` : 'Timestamp unavailable';
+  const timestamp=typeof metrics.observed_at==='string'?Date.parse(metrics.observed_at):NaN;
+  observedAt.textContent=Number.isFinite(timestamp) ? `Updated ${new Date(timestamp).toLocaleTimeString()}` : 'Timestamp unavailable';
   const facts = {
     'device-cpu-val': simulated ? 'Sandbox' : [
       [metrics.platform === 'win32' ? 'Windows' : metrics.platform === 'linux' ? 'Linux' : metrics.platform === 'darwin' ? 'macOS' : metrics.platform, metrics.architecture].filter(Boolean).join(' '),
@@ -666,6 +668,11 @@ function setupSandboxListeners() {
   sandboxToggle.addEventListener('change', () => {
     isSandboxMode = sandboxToggle.checked;
     metricMode++;
+    const pending=activeSandboxRun;
+    activeSandboxRun=null;
+    pending?.abort();
+    sbRunBtn.disabled=false;
+    sbRunBtn.textContent='Run Sandbox Route';
     
     if (isSandboxMode) {
       // Toggle labels
@@ -752,8 +759,11 @@ function updateMetricsFromSliders() {
 
 // Sandbox Orchestrator caller (Does not touch chat history or hit LLM cloud execution API)
 async function runSandboxScenario() {
-  if (!isSandboxMode) return;
-  
+  if (!isSandboxMode || activeSandboxRun) return;
+  const attempt = new AbortController(), mode = metricMode;
+  activeSandboxRun=attempt;
+  const ownsResult=()=>isSandboxMode && metricMode===mode && activeSandboxRun===attempt;
+
   const prompt = sbPrompt.value.trim() || "Sandbox scenario prompt";
   
   // Package metrics
@@ -781,12 +791,14 @@ async function runSandboxScenario() {
 
     const response = await fetch('/api/orchestrate', {
       method: 'POST',
+      signal: attempt.signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
 
     if (!response.ok) throw new Error('Orchestration failed');
     const plan = await response.json();
+    if (!ownsResult()) return;
 
     // Render planning cards in sidebar panel
     renderDistributionUI(plan);
@@ -811,12 +823,18 @@ async function runSandboxScenario() {
     writeStreamLog('[SANDBOX] Routing computation completed successfully.');
 
   } catch (err) {
+    if (!ownsResult()) return;
     console.error('Sandbox scenario failed:', err);
     streamingMonitor.style.display = 'block';
     streamLogContainer.innerHTML = `<div class="stream-log-entry" style="color:var(--error-color)">[ERROR] calculation failed: ${escapeHtml(err.message)}</div>`;
   } finally {
-    sbRunBtn.disabled = false;
-    sbRunBtn.textContent = "Run Sandbox Route";
+    if (activeSandboxRun===attempt) {
+      activeSandboxRun=null;
+      if (metricMode===mode) {
+        sbRunBtn.disabled=false;
+        sbRunBtn.textContent='Run Sandbox Route';
+      }
+    }
   }
 }
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import fs from 'node:fs';
-import {getSystemMetrics,linuxCpuTemperature,windowsHardwareReadings} from '../backend/hardwareVector.js';
+import {getSystemMetrics,linuxCpuTemperature,windowsHardwareReadings,calculateHardwareCapacity} from '../backend/hardwareVector.js';
 import {hardwareAdmission} from '../backend/admission.js';
 
 const sample = (t,b,s) => windowsHardwareReadings(t,b,s,'2026-12-08T06:00:00.000Z');
@@ -61,4 +61,18 @@ test('Linux CPU thermal provenance recognizes Intel and AMD without treating GPU
     entries=['generic','gpu'];
     assert.equal(linuxCpuTemperature(),null);
   } finally {fs.readFileSync=readFileSync;fs.readdirSync=readdirSync;}
+});
+
+test('admission and headroom reject contradictory physical observations', () => {
+  const good={cpu_temp_celsius:50,ram_available_mb:5000,ram_total_mb:8000,cpu_usage_percent:20};
+  assert.equal(hardwareAdmission(good).admitted,true);
+  for(const bad of [
+    {cpu_temp_celsius:0},{cpu_temp_celsius:-1},{cpu_temp_celsius:150},
+    {ram_total_mb:4000},{ram_total_mb:null},{ram_available_mb:null,ram_free_mb:5000},
+    {metric_sources:{memory:{status:'unavailable'}}},{metric_sources:{cpu_temperature:{status:'unavailable'}}}
+  ]){
+    assert.equal(hardwareAdmission({...good,...bad}).admitted,false,JSON.stringify(bad));
+    assert.equal(calculateHardwareCapacity({...good,...bad}).score,0,JSON.stringify(bad));
+  }
+  assert.equal(hardwareAdmission({...good,cpu_temp_celsius:85}).admitted,false);
 });

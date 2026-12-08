@@ -85,3 +85,38 @@ test('a late live request cannot overwrite an active sandbox fixture', async () 
   assert.match(element('system-status-indicator').textContent,/not this device/);
   assert.equal(element('host-ram-val').textContent,'— / —');
 });
+
+test('an old sandbox route cannot reopen the monitor after returning to Live', async () => {
+  const elements = new Map();
+  const result = {};
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {style: {}, addEventListener(){}, value:'fixture'});
+    return elements.get(id);
+  };
+  let complete, entered;
+  const whenJsonStarts=()=>new Promise(ready=>{entered=ready;});
+  const jsonStarted=whenJsonStarts();
+  const context = vm.createContext({
+    document:{getElementById:element,querySelector:()=>null}, window:{addEventListener(){}},
+    AbortController, result,
+    fetch:()=>Promise.resolve({ok:true,json:()=>new Promise(done=>{complete=done;entered();})})
+  });
+  vm.runInContext(fs.readFileSync(new URL('../frontend/app.js', import.meta.url),'utf8'),context);
+  vm.runInContext(`result.renders=0; renderDistributionUI=()=>{result.renders++;}; writeStreamLog=()=>{};
+    isSandboxMode=true; streamingMonitor.style.display='none';`,context);
+  const older=vm.runInContext('runSandboxScenario()',context);
+  await jsonStarted;
+  vm.runInContext('isSandboxMode=false; metricMode++;',context);
+  complete({metadata:{algorithm_used:'fixture'},vector:{},ratio:{},decomposition:{tasks:[]}});
+  await older;
+  assert.equal(result.renders,0);
+  assert.equal(element('streaming-monitor').style.display,'none');
+
+  const newJson=whenJsonStarts();
+  const current=vm.runInContext('isSandboxMode=true; metricMode++; runSandboxScenario()',context);
+  await newJson;
+  complete({metadata:{algorithm_used:'fixture'},vector:{},ratio:{},decomposition:{tasks:[]}});
+  await current;
+  assert.equal(result.renders,1);
+  assert.equal(element('streaming-monitor').style.display,'block');
+});

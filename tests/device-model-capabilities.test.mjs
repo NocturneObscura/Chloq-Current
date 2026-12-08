@@ -56,3 +56,16 @@ test('missing runtime cannot present installed files as runnable',()=>{
   assert.match(report.rows[0].note,/runtime executable/);
   assert.equal(report.rows[0].measuredSkills,null);
 });
+
+test('no model fit or ready badge if the RAM observation contradicts its source or total', () => {
+  for(const metrics of [
+    {ram_available_mb:9000,ram_total_mb:4000},
+    {ram_available_mb:9000,metric_sources:{memory:{status:'unavailable'}}},
+    {ram_available_mb:null,ram_free_mb:9000}
+  ]) {
+    const v=summarizeModelCapabilities({tiers:status,metrics,reservedMb:0,nativeSupported:true,runtimePresent:true,coldRequired:tier=>fit[tier]});
+    assert.equal(v.availableMb,null);
+    assert.equal(v.largestEstimatedFit,null);
+    assert.equal(v.largestPassingSnapshot,null);
+  }
+});

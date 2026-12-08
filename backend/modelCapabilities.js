@@ -1,3 +1,5 @@
+import {observedAvailableRam} from './admission.js';
+
 // Advisory projection only. Model names and parameter labels come from the
 // registry. Footprints come from the same cold admission helper as the server.
 const nonnegative = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
@@ -5,7 +7,7 @@ const largest = (rows, key) => rows.filter(row => row[key] === true)
   .reduce((best, row) => !best || row.parametersB > best.parametersB ? row : best, null)?.tier ?? null;
 
 export function summarizeModelCapabilities({tiers, metrics, reservedMb, coldRequired, nativeSupported, runtimePresent, observedAt}={}) {
-  const available = nonnegative(metrics?.ram_available_mb) ? metrics.ram_available_mb : null;
+  const available = observedAvailableRam(metrics??{});
   const usable = available !== null && nonnegative(reservedMb) ? Math.max(0, available-reservedMb) : null;
   const rows = Object.entries(tiers ?? {}).flatMap(([tier, model]) => {
     const parametersB = Number(/^(\d+(?:\.\d+)?)B$/.exec(tier)?.[1]);
@@ -13,7 +15,7 @@ export function summarizeModelCapabilities({tiers, metrics, reservedMb, coldRequ
     const required = coldRequired(tier, model);
     const requiredMb = nonnegative(required) && required > 0 ? required : null;
     const memoryFit = usable === null || requiredMb === null ? null : usable >= requiredMb;
-    const snapshotReady = nativeSupported === true && runtimePresent === true
+    const snapshotReady = usable!==null && nativeSupported === true && runtimePresent === true
       && model.state === 'ready' && model.admission?.runnableNow === true;
     return [{tier, parametersB, name:model.name, quantization:model.quantization ?? null,
       requiredMb, memoryFit, installed:model.state === 'ready', snapshotReady, measuredSkills:null,
