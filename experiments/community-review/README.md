@@ -13,7 +13,7 @@
    node scripts/verify_local_release.mjs --directory "$PWD" --expected-manifest-sha256 4c813bc8e873aafcac5469c2cce5117e7e478fb358a2a9bc97abb5dd16fc9762
    npm start
    ```
-3. Open the printed localhost URL and leave Local Only selected. The built-in greeting is software smoke, not AI. For model tests see the physical Linux preflight/native runbook; don't add a cloud key to work around a local gate.
+3. Open the printed localhost URL and leave Local Only selected. The built-in greeting is software smoke, not AI. For model tests see the [verified one-command physical Linux kit](https://github.com/NocturneObscura/Chloq-Current/blob/8fd5bc730a79460610ac9e2b6f7b1210c797a7cb/experiments/physical-validation/README.md); don't add a cloud key to work around a local gate.
 4. There is no auto-updater. A verified new package goes into a new directory after clean shutdown, with project data kept separately. Back up user data privately and verify restore before any schema change. Same-version reinstall/rollback was tested; downgrading real data across versions was not. If release authenticity needs to go beyond HTTPS plus independent checksums, require a real, separately managed signing key; don't invent a signature.
 
 ## What can go to testers
