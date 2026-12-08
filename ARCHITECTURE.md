@@ -527,6 +527,13 @@ are cancelled to release snapshots while the selector persists for fresh turns.
 Source/revision provenance uses inert DOM outside canonical answer history.
 Trusted low-level JavaScript is privileged, not an untrusted tool-execution surface.
 
+This private experimental branch optionally adds a separate local-only HTTP
+partition for exact evaluation of two explicitly selected, structured records.
+It uses the same persisted approval, revision, and ownership checks, has no
+model or fallback, and defaults off. It neither interprets prose nor changes
+the regular chat or source-preview contract. See the
+[typed experiment and invocation](experiments/saved-note-quality/TYPED_MASS_FILTER.md).
+
 [backend/projectMemorySnapshots.js](backend/projectMemorySnapshots.js) now owns
 the internal immutable execution-projection cache: at most64snapshots,4KiB each/256KiB total and1KiB
 printed reference, with original interaction status/signal and no new expiry.

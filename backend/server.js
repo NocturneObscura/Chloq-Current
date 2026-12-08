@@ -115,6 +115,11 @@ function loadConfig() {
   return getCentralConfig();
 }
 
+// Developer-only experiment, not part of the source preview or public API.
+const useSavedMassFilter=process.env.CHLOQ_EXPERIMENT_SAVED_MASS==='1';
+const savedMassFilter=useSavedMassFilter
+  ?(await import('../experiments/saved-note-quality/selected-mass-filter.mjs')).runSelectedMassFilter:null;
+
 const server = http.createServer(async (req, res) => {
   const config = loadConfig();
 
@@ -160,9 +165,18 @@ const server = http.createServer(async (req, res) => {
 
   if(memoryPath) {
     const match=/^\/api\/project-memory\/(catalog|list|save|delete|disable)$/.exec(req.url);
-    if(!match) {res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'MEMORY_ROUTE_NOT_FOUND'}));return;}
+    const useFilter=savedMassFilter&&req.url==='/api/project-memory/filter-mass';
+    if(!match&&!useFilter) {res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'MEMORY_ROUTE_NOT_FOUND'}));return;}
     if(req.method!=='POST') {res.writeHead(405,{'Content-Type':'application/json',Allow:'POST'});res.end(JSON.stringify({ok:false,error:'MEMORY_METHOD_NOT_ALLOWED'}));return;}
-    const cancellation=executionRequestCancellation(req,res,{timeoutMs:requestBudgetMs});const chunks=[];
+    let filterAuthority=null;
+    const cancellation=useFilter?requestCancellation(req,res,{timeoutMs:requestBudgetMs,onDeadline:error=>{
+      // A failed unpublished snapshot may cancel itself during cleanup. Do not
+      // let that cancellation swallow its precise refusal. Keep real deadlines.
+      if(error.code==='INTERACTION_CANCELLED'||res.writableEnded||res.destroyed)return;
+      res.writeHead(error.status,{'Content-Type':'application/json'});
+      res.end(JSON.stringify({ok:false,error:error.code}));
+    }}):executionRequestCancellation(req,res,{timeoutMs:requestBudgetMs});
+    const chunks=[];
     req.on('data',chunk=>{if(!res.headersSent&&receivedBytes<=8192)chunks.push(chunk);});
     req.on('end',async()=>{
       if(res.headersSent||res.destroyed)return;
@@ -171,17 +185,46 @@ const server = http.createServer(async (req, res) => {
         let payload;
         try{payload=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}
         catch{throw new MemoryCommandError('MEMORY_REQUEST_INVALID');}
-        const result=await executeMemoryCommand(match[1],payload);
+        let result;
+        if(useFilter) {
+          if(!payload||typeof payload!=='object'||Array.isArray(payload))
+            throw new MemoryCommandError('MEMORY_REQUEST_INVALID');
+          try {if(resolvePrivacy(payload))throw new MemoryCommandError('MEMORY_PRIVATE_FORBIDDEN');}
+          catch(error){throw new MemoryCommandError(error.status===400?'MEMORY_REQUEST_INVALID':'MEMORY_PRIVATE_FORBIDDEN');}
+          const required=['selection','rowNoteId','ruleNoteId'];
+          if(required.some(key=>!Object.hasOwn(payload,key))||Object.keys(payload).some(key=>
+            !required.includes(key)&&key!=='privateMode'&&key!=='privacyToken'))
+            throw new MemoryCommandError('MEMORY_REQUEST_INVALID');
+          const selection=validateProjectMemorySelection(payload.selection);
+          const {rowNoteId,ruleNoteId}=payload;
+          if(selection.noteIds.length!==2||rowNoteId===ruleNoteId
+            ||!selection.noteIds.includes(rowNoteId)||!selection.noteIds.includes(ruleNoteId))
+            throw new ProjectMemoryError('MEMORY_SELECTION_INVALID');
+          filterAuthority=interactions.create(requestBudgetClock(cancellation),{
+            privateMode:false,outboundPermissions:{cloud:false,web:false}});
+          bindRequestBudget(cancellation,filterAuthority);
+          await memorySnapshots.createForInteraction({selection,authority:filterAuthority});
+          const filtered=withOutboundPermissions(filterAuthority.outboundPermissions,()=>
+            savedMassFilter({snapshots:memorySnapshots,authority:filterAuthority,rowNoteId,ruleNoteId}));
+          assertRequestBudget(cancellation);
+          if(filtered.status!=='answered') {
+            res.writeHead(422,{'Content-Type':'application/json'});
+            res.end(JSON.stringify({ok:false,error:filtered.code}));
+            return;
+          }
+          result={ok:true,revision:selection.revision,names:filtered.names};
+        } else result=await executeMemoryCommand(match[1],payload);
         assertRequestBudget(cancellation);
         if(res.writableEnded||res.destroyed)return;
         res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(result));
       } catch(error) {
         if(res.writableEnded||res.destroyed)return;
-        const known=error instanceof MemoryCommandError||error instanceof MemoryStoreError;
+        const known=error instanceof MemoryCommandError||error instanceof MemoryStoreError||
+          (useFilter&&isProjectMemoryError(error));
         const expired=!known&&error.status===504;
         res.writeHead(known?error.status:expired?504:503,{'Content-Type':'application/json'});
         res.end(JSON.stringify({ok:false,error:known?error.code:expired?'MEMORY_REQUEST_EXPIRED':'MEMORY_STORAGE_UNAVAILABLE'}));
-      }
+      } finally {filterAuthority?.cancel();}
     });
     return;
   }
