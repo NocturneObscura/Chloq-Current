@@ -1,0 +1,52 @@
+name: Test CHLOQ physical validation kit without inference
+on:
+  push:
+    branches: [experiment/one-command-physical-validation-dec8]
+    paths: [.github/workflows/physical-validation-kit.yml]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.event.before == 'c4286003f0c084a6ed539049aaa7f87f8e7f34c5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: kit
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'b8280798a811ac9e77440c7803a8c113903acef0'
+          path: exact-source
+          persist-credentials: false
+      - name: Verify pinned archive, exercise actual read-only gate, and test injected routing separately
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/chloq-validate.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(git -C exact-source rev-parse HEAD)" = 'b8280798a811ac9e77440c7803a8c113903acef0'
+          node exact-source/scripts/build_local_release.mjs --out "$work/build" >/dev/null
+          archive="$work/build/chloq-local-preview.tar.gz"
+          driver="kit/experiments/physical-validation/validate.mjs"
+          node --check "$driver"
+          node --check "kit/experiments/physical-validation/native_note_trial.mjs"
+          node "$driver" "$archive" > "$work/observations.json"
+          cp "$archive" "$work/altered.tar.gz"
+          printf 'changed' >> "$work/altered.tar.gz"
+          if node "$driver" "$work/altered.tar.gz" > "$work/altered.json"; then exit 1; fi
+          if node "$driver" "$archive" --native /usr/bin/false "$work/no-models" '0000000000000000000000000000000000000000000000000000000000000000' > "$work/native-refused.json"; then exit 1; fi
+          node --input-type=module - "$work" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const get=n=>JSON.parse(fs.readFileSync(process.argv[2]+'/'+n));
+          const o=get('observations.json'),c=get('altered.json'),r=get('native-refused.json');
+          assert.equal(o.archiveVerified,true);assert.equal(o.appStarted,false);assert.equal(o.releaseGate,'not_certified');
+          assert.equal(c.error,'ARCHIVE_SHA256_MISMATCH');assert.equal(c.appStarted,false);
+          assert.equal(r.appStarted,false);assert.ok(['NATIVE_ENVIRONMENT_NOT_ELIGIBLE','RUNTIME_OR_MODEL_NOT_PREPARED'].includes(r.error));
+          console.log(JSON.stringify({scope:'verified_real_preflight_no_model',observation:o.diagnostic,alteredArchiveRejected:true,blockedBeforeNativeStart:r.error,releaseGate:o.releaseGate}));
+          JS
+          node "kit/experiments/physical-validation/thermal_simulation.mjs" "$PWD/exact-source"
+          cd exact-source
+          node --test tests/thermal-selection.test.mjs tests/thermal-admission.test.mjs tests/graph-executor.test.mjs tests/project-memory-context.test.mjs
